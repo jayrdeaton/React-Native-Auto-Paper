@@ -391,6 +391,7 @@ function SettingsScreen() {
 | `onChange` | `(appearance: ThemeAppearance) => void` | Called when a segment is tapped |
 | `showLabels` | `boolean` | Set `false` for icon-only segments, useful in tight layouts where "System" would truncate. `accessibilityLabel` is always set regardless, so screen readers still announce the full word. Defaults to `true` |
 | `icons` | `AppearanceIcons` | Per-value icon overrides: pass just the ones you want to change (e.g. `{ system: 'theme-light-dark' }`), merged over the defaults (`monitor` / `white-balance-sunny` / `weather-night`) |
+| `segmentedButtons` | `ComponentType<AppearanceSegmentsProps>` | Draws the segments in place of `react-native-paper`'s `SegmentedButtons`, e.g. `@rific/feedback-press`'s, so a tap plays the app's press sound and haptic like its other buttons. It gets `value`, `onValueChange` (typed to take a multi-select array too, which the picker ignores) and `buttons`. Defaults to Paper's |
 
 ### `AutoAppearancePicker`
 
@@ -398,9 +399,10 @@ function SettingsScreen() {
 
 ```tsx
 import { AutoAppearancePicker } from '@rific/auto-paper'
+import { SegmentedButtons } from '@rific/feedback-press'
 
 function SettingsScreen() {
-  return <AutoAppearancePicker showLabels={false} />
+  return <AutoAppearancePicker showLabels={false} segmentedButtons={SegmentedButtons} />
 }
 ```
 

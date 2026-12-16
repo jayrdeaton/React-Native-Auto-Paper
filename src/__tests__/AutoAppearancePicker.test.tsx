@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import { SegmentedButtons } from 'react-native-paper'
 
+import type { AppearanceSegmentsProps } from '../components/AppearancePicker'
 import { AutoAppearancePicker } from '../components/AutoAppearancePicker'
 import { defaultThemeSettings, ThemeSettingsContext } from '../ThemeSettingsContext'
 
@@ -46,5 +47,19 @@ describe('AutoAppearancePicker', () => {
     const { buttons } = mockSegmentedButtons.mock.calls[0][0]
     expect(buttons.map((b) => b.label)).toEqual([undefined, undefined, undefined])
     expect(buttons.map((b) => b.icon)).toEqual(['theme-light-dark', 'white-balance-sunny', 'weather-night'])
+  })
+
+  it('forwards segmentedButtons, writing its changes back into ThemeSettings', () => {
+    const Segments = jest.fn((_props: AppearanceSegmentsProps) => null)
+    const set = jest.fn()
+    render(
+      <ThemeSettingsContext.Provider value={{ settings: { ...defaultThemeSettings, appearance: 'system' }, set }}>
+        <AutoAppearancePicker segmentedButtons={Segments} />
+      </ThemeSettingsContext.Provider>
+    )
+
+    expect(mockSegmentedButtons).not.toHaveBeenCalled()
+    Segments.mock.calls[0][0].onValueChange('dark')
+    expect(set).toHaveBeenCalledWith({ appearance: 'dark' })
   })
 })

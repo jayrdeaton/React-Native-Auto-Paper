@@ -1,9 +1,12 @@
+import type { ComponentType } from 'react'
+
 import { useThemeSettings } from '../useThemeSettings'
-import { type AppearanceIcons, AppearancePicker } from './AppearancePicker'
+import { type AppearanceIcons, AppearancePicker, type AppearanceSegmentsProps } from './AppearancePicker'
 
 type Props = {
   showLabels?: boolean
   icons?: AppearanceIcons
+  segmentedButtons?: ComponentType<AppearanceSegmentsProps>
 }
 
 // AppearancePicker wired straight to the Provider's own ThemeSettings, for the common case where

@@ -172,3 +172,7 @@ Enforced by ESLint + Prettier, run `npm run lint` before finishing any task.
 - `react-native/no-inline-styles`: no inline style objects
 - `react-native/no-unused-styles`: no unused StyleSheet entries
 - `no-console`: no console statements
+
+## AppearancePicker's `segmentedButtons` (2026-12-16, unreleased)
+
+`AppearancePicker` and `AutoAppearancePicker` take `segmentedButtons`, a component drawn in place of Paper's `SegmentedButtons` (`AppearanceSegmentsProps`: `value`, `onValueChange` and `buttons`). Jay wanted every pressable in his games to be `@rific/feedback-press`'s, so it plays the press sound and haptic with the app's settings; `@tastic/hud`'s Settings passes feedback-press's. This package keeps no dependency on feedback-press: the control comes in from outside, as `@rific/toaster`'s `pressable` does. `onValueChange` is typed to take a multi-select array too, so feedback-press's `SegmentedButtons` fits; the picker ignores an array. Tested in both pickers' tests, documented in the README. A new prop, so a minor release.

@@ -1,6 +1,6 @@
 export { useBlur } from './BlurContext'
 export { Appbar } from './components/Appbar'
-export type { AppearanceIcons } from './components/AppearancePicker'
+export type { AppearanceIcons, AppearanceSegmentsProps } from './components/AppearancePicker'
 export { AppearancePicker } from './components/AppearancePicker'
 export { AutoAppearancePicker } from './components/AutoAppearancePicker'
 export { AutoPalettePicker } from './components/AutoPalettePicker'

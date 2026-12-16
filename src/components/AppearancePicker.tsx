@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import { SegmentedButtons } from 'react-native-paper'
 
 import type { ThemeAppearance } from '../useComputedTheme'
@@ -9,6 +10,17 @@ const APPEARANCES: { label: string; value: ThemeAppearance }[] = [
 ]
 
 export type AppearanceIcons = Partial<Record<ThemeAppearance, string>>
+
+/**
+ * What the picker hands its segmented control: a single-select bar's props, as Paper's
+ * `SegmentedButtons` takes them. `onValueChange` accepts a multi-select bar's array too, so a
+ * control typed for both (`@rific/feedback-press`'s `SegmentedButtons`) fits.
+ */
+export type AppearanceSegmentsProps = {
+  value: string
+  onValueChange: (value: string | string[]) => void
+  buttons: { value: string; label?: string; icon: string; accessibilityLabel: string }[]
+}
 
 // 'monitor' (a plain device/screen glyph) reads more clearly as "match my device" than
 // 'brightness-auto' (an exposure/brightness symbol). Swap via the `icons` prop for a different
@@ -28,9 +40,16 @@ type Props = {
   showLabels?: boolean
   // Per-value icon overrides, merged over DEFAULT_ICONS: pass just the ones you want to change.
   icons?: AppearanceIcons
+  // Draws the segments in place of Paper's SegmentedButtons, e.g. @rific/feedback-press's, so a tap
+  // clicks and ticks with the app's Sound and Vibrate settings like its other buttons.
+  segmentedButtons?: ComponentType<AppearanceSegmentsProps>
 }
 
-export const AppearancePicker = ({ value, onChange, showLabels = true, icons }: Props) => {
+export const AppearancePicker = ({ value, onChange, showLabels = true, icons, segmentedButtons: Segments = SegmentedButtons }: Props) => {
   const resolvedIcons = { ...DEFAULT_ICONS, ...icons }
-  return <SegmentedButtons value={value} onValueChange={(v) => onChange(v as ThemeAppearance)} buttons={APPEARANCES.map((a) => ({ value: a.value, label: showLabels ? a.label : undefined, icon: resolvedIcons[a.value], accessibilityLabel: a.label }))} />
+  // Never multi-select, so the value is always one appearance.
+  const onValueChange = (v: string | string[]) => {
+    if (typeof v === 'string') onChange(v as ThemeAppearance)
+  }
+  return <Segments value={value} onValueChange={onValueChange} buttons={APPEARANCES.map((a) => ({ value: a.value, label: showLabels ? a.label : undefined, icon: resolvedIcons[a.value], accessibilityLabel: a.label }))} />
 }

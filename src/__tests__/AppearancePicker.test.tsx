@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { SegmentedButtons } from 'react-native-paper'
 
-import { AppearancePicker } from '../components/AppearancePicker'
+import { AppearancePicker, type AppearanceSegmentsProps } from '../components/AppearancePicker'
 
 const mockSegmentedButtons = SegmentedButtons as jest.MockedFunction<typeof SegmentedButtons>
 
@@ -45,6 +45,28 @@ describe('AppearancePicker', () => {
 
     const { buttons } = mockSegmentedButtons.mock.calls[0][0]
     expect(buttons.map((b) => b.icon)).toEqual(['monitor', 'white-balance-sunny', 'weather-night'])
+  })
+
+  it('draws the segments with the given control in place of Paper', () => {
+    const Segments = jest.fn((_props: AppearanceSegmentsProps) => null)
+    const onChange = jest.fn()
+    render(<AppearancePicker value='light' onChange={onChange} segmentedButtons={Segments} />)
+
+    expect(mockSegmentedButtons).not.toHaveBeenCalled()
+    const props = Segments.mock.calls[0][0]
+    expect(props.value).toBe('light')
+    expect(props.buttons.map((b) => b.value)).toEqual(['system', 'light', 'dark'])
+    props.onValueChange('dark')
+    expect(onChange).toHaveBeenCalledWith('dark')
+  })
+
+  it('ignores a multi-select array, since the picker is never multi-select', () => {
+    const Segments = jest.fn((_props: AppearanceSegmentsProps) => null)
+    const onChange = jest.fn()
+    render(<AppearancePicker value='light' onChange={onChange} segmentedButtons={Segments} />)
+
+    Segments.mock.calls[0][0].onValueChange(['dark'])
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('overrides only the given icons, leaving the rest at their default', () => {
