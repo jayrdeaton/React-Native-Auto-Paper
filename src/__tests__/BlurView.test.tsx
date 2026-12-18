@@ -265,6 +265,17 @@ describe('BlurView', () => {
       expect(mockExpoBlurView.mock.calls[0][0].tint).toBe('dark')
     })
 
+    it('lays only surfaceOpacity of the surface over the thinnest material on iOS', () => {
+      mockUseTheme.mockReturnValue(MD3DarkTheme as any)
+      render(
+        <Provider expoBlur={fakeExpoBlur}>
+          <BlurView surfaceOpacity={0.3}>content</BlurView>
+        </Provider>
+      )
+      expect(mockExpoBlurView.mock.calls[0][0].tint).toBe('systemUltraThinMaterialDark')
+      expect(mockView.mock.calls.map(([props]) => props.style)).toContainEqual([StyleSheet.absoluteFill, { backgroundColor: MD3DarkTheme.colors.surface, opacity: 0.3 }])
+    })
+
     it('keeps the expo-blur props off the solid fallback View', () => {
       mockUseTheme.mockReturnValue(MD3LightTheme as any)
       render(
@@ -318,6 +329,17 @@ describe('BlurView', () => {
         </Provider>
       )
       expect(flatten(lastPropsOf(mockView, 'blur').style)).toEqual({ backdropFilter: 'saturate(180%) blur(20px)', backgroundColor: 'rgba(25,25,25,0.78)', WebkitBackdropFilter: 'saturate(180%) blur(20px)' })
+    })
+
+    it('leaves out the wash for a surfaceOpacity, the surface laid over the blur at that opacity alone', () => {
+      mockUseTheme.mockReturnValue(MD3LightTheme as any)
+      render(
+        <Provider expoBlur={fakeExpoBlur}>
+          <BlurView intensity={100} surfaceOpacity={0.25} testID='blur' />
+        </Provider>
+      )
+      expect(flatten(lastPropsOf(mockView, 'blur').style)).toEqual({ backdropFilter: 'saturate(180%) blur(20px)', backgroundColor: 'transparent', WebkitBackdropFilter: 'saturate(180%) blur(20px)' })
+      expect(mockView.mock.calls.map(([props]) => props.style)).toContainEqual([StyleSheet.absoluteFill, { backgroundColor: MD3LightTheme.colors.surface, opacity: 0.25 }])
     })
 
     it('renders the plain solid surface, with no backdrop-filter, when blur={false}', () => {

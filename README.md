@@ -460,6 +460,7 @@ import { BlurView, useBlur } from '@rific/auto-paper'
 | `blur` | `boolean` | Whether to blur at all (default `true`). Flipping it while mounted never remounts the children: their state, scroll position and focus survive |
 | `elevation` | `0`-`5` | Tints the surface with `colors.primary` at the MD3 elevation opacity |
 | `variant` | `'primary' \| 'secondary' \| 'tertiary' \| 'error' \| 'surface' \| 'surfaceVariant'` | Theme-derived tint (or, for `surfaceVariant`, the base surface color) |
+| `surfaceOpacity` | `number` | How much of the surface lies over the blur, 0 to 1, in place of the frost's own wash (expo-blur's light or dark tint, up to 78% opaque on web, and `settings.blurTint` over it). The blur alone keeps what's behind it readable, so a low one shows it through clearly: a sheet of controls over a map. On iOS the blur is then the system's thinnest material (`systemUltraThinMaterial`) |
 | `tintColor` / `tintOpacity` | `string` / `number` | An explicit tint overlay, overriding `variant` and `elevation` |
 | `intensity`, `blurMethod`, `blurTarget`, `blurReductionFactor` | | Passed to expo-blur's `BlurView`, as in expo-blur |
 | ...all `ViewProps` | | Applied to the outer `View` |

@@ -53,6 +53,10 @@ export type BlurViewProps = ExpoBlurViewProps & {
   children?: ReactNode
   elevation?: 0 | 1 | 2 | 3 | 4 | 5
   style?: StyleProp<ViewStyle>
+  // How much of the surface lies over the blur, 0 to 1, in place of the frost's own wash (expo-blur's light or dark
+  // tint, which on web is up to 78% opaque, and settings.blurTint over it): the blur alone keeps whatever is behind
+  // readable, so a low one shows it through clearly. On iOS the blur is then the system's thinnest material.
+  surfaceOpacity?: number
   tintColor?: string
   tintOpacity?: number
   variant?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'surface' | 'surfaceVariant'
@@ -60,14 +64,15 @@ export type BlurViewProps = ExpoBlurViewProps & {
 
 // The style expo-blur's web BlurView puts on its View (getBlurStyle in its src/BlurView.web.tsx, with
 // getBackgroundColor's 'dark' and 'light' tints, the only two this component uses): a CSS
-// backdrop-filter plus a translucent tint. On web BlurView applies it to its own View instead.
-const getWebBlurStyle = (intensity: number, dark: boolean) => {
+// backdrop-filter plus a translucent tint, which a surfaceOpacity leaves out (`washed` false).
+// On web BlurView applies it to its own View instead.
+const getWebBlurStyle = (intensity: number, dark: boolean, washed: boolean) => {
   const amount = Math.min(intensity, 100)
   const filter = `saturate(180%) blur(${amount * 0.2}px)`
-  return { backdropFilter: filter, backgroundColor: `rgba(${dark ? '25,25,25' : '249,249,249'},${(amount / 100) * 0.78})`, WebkitBackdropFilter: filter } as ViewStyle
+  return { backdropFilter: filter, backgroundColor: washed ? `rgba(${dark ? '25,25,25' : '249,249,249'},${(amount / 100) * 0.78})` : 'transparent', WebkitBackdropFilter: filter } as ViewStyle
 }
 
-export const BlurView = ({ blur = true, blurMethod, blurReductionFactor, blurTarget, children, elevation, experimentalBlurMethod, intensity, style, tint: _tint, tintColor, tintOpacity, variant = 'surface', ...props }: BlurViewProps) => {
+export const BlurView = ({ blur = true, blurMethod, blurReductionFactor, blurTarget, children, elevation, experimentalBlurMethod, intensity, style, surfaceOpacity, tint: _tint, tintColor, tintOpacity, variant = 'surface', ...props }: BlurViewProps) => {
   const { dark, colors } = useTheme()
   const { settings } = useContext(ThemeSettingsContext)
   const expoBlur = useBlurModule()
@@ -86,11 +91,13 @@ export const BlurView = ({ blur = true, blurMethod, blurReductionFactor, blurTar
   // can't be: Dialog and Menu fade this View's own opacity there, and an ancestor below opacity 1 cuts
   // a CSS backdrop-filter off from the page behind it, so on web this View itself is the
   // backdrop-filter element, styled the way expo-blur's web BlurView styles its own.
-  const containerStyle = !blurs ? [{ backgroundColor: surfaceColor }, style] : web ? [style, getWebBlurStyle(intensity ?? 50, dark)] : style
+  const washed = surfaceOpacity === undefined
+  const containerStyle = !blurs ? [{ backgroundColor: surfaceColor }, style] : web ? [style, getWebBlurStyle(intensity ?? 50, dark, washed)] : style
+  const nativeTint = !washed && Platform.OS === 'ios' ? (dark ? 'systemUltraThinMaterialDark' : 'systemUltraThinMaterialLight') : dark ? 'dark' : 'light'
   return (
     <View {...props} style={containerStyle}>
-      {blurs && !web ? <expoBlur.BlurView {...blurProps} style={StyleSheet.absoluteFill} tint={dark ? 'dark' : 'light'} /> : null}
-      {blurs ? <View style={[StyleSheet.absoluteFill, { backgroundColor: surfaceColor, opacity: settings.blurTint }]} /> : null}
+      {blurs && !web ? <expoBlur.BlurView {...blurProps} style={StyleSheet.absoluteFill} tint={nativeTint} /> : null}
+      {blurs ? <View style={[StyleSheet.absoluteFill, { backgroundColor: surfaceColor, opacity: surfaceOpacity ?? settings.blurTint }]} /> : null}
       {tint}
       {children}
     </View>
