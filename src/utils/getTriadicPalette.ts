@@ -1,5 +1,6 @@
 import { getHex } from './getHex'
 import { getRgb } from './getRgb'
+import { isGrayColor } from './isGrayColor'
 
 export type ColorHarmony = 'triadic' | 'split-complementary' | 'analogous' | 'square' | 'complementary' | 'double-split'
 
@@ -18,7 +19,12 @@ const HARMONY_OFFSETS: Record<ColorHarmony, [number, number]> = {
   triadic: [1 / 3, 2 / 3]
 }
 
-export function getTriadicPalette(primaryColor: string, harmony: ColorHarmony = 'split-complementary'): TriadicPalette {
+// `grayFallback` (optional) is for a color someone picks: a gray has no hue to turn, so its secondary and tertiary come out
+// as two more grays (isGrayColor). With it, a gray keeps its own color as the primary and takes that color's secondary and
+// tertiary instead: an app's default, usually. Any other color's palette is the same with or without it.
+export function getTriadicPalette(primaryColor: string, harmony: ColorHarmony = 'split-complementary', grayFallback?: string): TriadicPalette {
+  if (grayFallback !== undefined && isGrayColor(primaryColor)) return { ...getTriadicPalette(grayFallback, harmony), primary: getHex(primaryColor) ?? primaryColor }
+
   const rgb = getRgb(primaryColor)
   if (!rgb) throw new Error(`Invalid color format: ${primaryColor}`)
 

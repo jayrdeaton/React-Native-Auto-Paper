@@ -1,4 +1,5 @@
 import { getTriadicPalette } from '../../utils/getTriadicPalette'
+import { isGrayColor } from '../../utils/isGrayColor'
 
 const hexPattern = /^#[0-9a-f]{6}$/i
 
@@ -154,5 +155,36 @@ describe('getTriadicPalette', () => {
       expect(square.secondary).toBe(complementary.secondary)
       expect(square.tertiary).not.toBe(complementary.tertiary)
     })
+  })
+
+  describe('a gray', () => {
+    const TAUPE = '#8d7b68'
+    const EMERALD = '#4caf50'
+
+    it('comes out as three grays without a grayFallback', () => {
+      const { secondary, tertiary } = getTriadicPalette(TAUPE)
+      expect(isGrayColor(secondary)).toBe(true)
+      expect(isGrayColor(tertiary)).toBe(true)
+    })
+
+    it("keeps its own color and takes the grayFallback's secondary and tertiary, in the harmony asked for", () => {
+      for (const harmony of ['split-complementary', 'triadic', 'analogous'] as const) {
+        const { secondary, tertiary } = getTriadicPalette(EMERALD, harmony)
+        expect(getTriadicPalette(TAUPE, harmony, EMERALD)).toEqual({ primary: TAUPE, secondary, tertiary })
+      }
+    })
+
+    it('is returned as hex, like any other primary', () => {
+      expect(getTriadicPalette('gray', 'triadic', EMERALD).primary).toBe('#808080')
+    })
+  })
+
+  it("leaves a color that isn't a gray alone when given a grayFallback", () => {
+    for (const color of ['#4caf50', '#2196f3', '#009688', 'blue']) expect(getTriadicPalette(color, 'triadic', '#ff9800')).toEqual(getTriadicPalette(color, 'triadic'))
+  })
+
+  it('still throws on invalid input when given a grayFallback, and on an invalid grayFallback', () => {
+    expect(() => getTriadicPalette('notacolor', 'triadic', '#4caf50')).toThrow('Invalid color format: notacolor')
+    expect(() => getTriadicPalette('gray', 'triadic', 'notacolor')).toThrow('Invalid color format: notacolor')
   })
 })

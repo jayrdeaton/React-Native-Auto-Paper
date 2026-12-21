@@ -106,6 +106,20 @@ The `harmony` prop controls how secondary and tertiary colors are derived from y
 | `complementary` | 0°, +90°, +180° | Bold: accent at 90° plus true opposite |
 | `double-split` | 0°, +30°, +330° | Tight: flanks the primary by ±30° |
 
+### Grays
+
+A harmony turns the seed's hue, and a gray has none to turn: Brown, Taupe or Blue Grey as a seed gives a theme of three grays. Where people pick their own color, give `getTriadicPalette` a third argument, the color whose secondary and tertiary a gray should take (your app's default, usually), and pass the result as an explicit triad (below). A gray keeps its own color as the primary, and any other color's palette is the same with or without it.
+
+```tsx
+import { getTriadicPalette } from '@rific/auto-paper'
+
+const DEFAULT_COLOR = '#4caf50'
+
+set({ color: getTriadicPalette(picked, 'split-complementary', DEFAULT_COLOR) })
+```
+
+`isGrayColor(color)` says which colors those are (an OKLCH chroma under 0.08). `Provider`, `useComputedTheme` and the pickers' previews don't do this for a plain seed string: it's opt-in.
+
 ### Explicit triad (bypassing harmony)
 
 Instead of a single seed color, `color` also accepts a `{ primary, secondary, tertiary }` object (`TriadicPalette`). Each field is assigned directly, through `getColorRoles`, with no hue math, and `harmony` is ignored entirely. Useful whenever you already have three colors that matter individually, rather than one seed to expand.
@@ -687,7 +701,7 @@ const appearance = useSelector((state: RootState) => selectThemeAppearance(state
 ### Color utilities
 
 ```ts
-import { getTriadicPalette, getThirdColor, getBlendedColor, getColorRoles, getContrastColor, getContrastRatio, getLuminance, isDarkColor, getRgb, getHex, getOklch, getOklchHex, getChalkboardColor, createChalkboardTone, getTonalColor, getTintTextColor, resolveSeedColor } from '@rific/auto-paper'
+import { getTriadicPalette, getThirdColor, getBlendedColor, getColorRoles, getContrastColor, getContrastRatio, getLuminance, isDarkColor, isGrayColor, getRgb, getHex, getOklch, getOklchHex, getChalkboardColor, createChalkboardTone, getTonalColor, getTintTextColor, resolveSeedColor } from '@rific/auto-paper'
 import type { ColorHarmony, TriadicPalette } from '@rific/auto-paper'
 
 getTriadicPalette('#6750a4')                          // split-complementary (default)
@@ -696,6 +710,7 @@ getTriadicPalette('#6750a4', 'analogous')
 getTriadicPalette('#6750a4', 'square')
 getTriadicPalette('#6750a4', 'complementary')
 getTriadicPalette('#6750a4', 'double-split')
+getTriadicPalette('#8d7b68', 'triadic', '#4caf50')    // a gray keeps its own primary and takes the third argument's secondary and tertiary
 
 getThirdColor('#e53935', '#1e88e5')          // → '#59e52a' (hue maximally distant from both inputs; s/l averaged from both)
 
@@ -705,6 +720,7 @@ getContrastRatio('#767676', '#ffffff')       // → 4.54 (WCAG 2 contrast ratio,
 getLuminance('#ffffff')                      // → 1 (WCAG 2 relative luminance, 0 for black)
 getContrastColor('#6750a4')                  // → '#ffffff' (black/white pick for content sitting on a fully saturated fill)
 isDarkColor('#6750a4')                       // → true
+isGrayColor('#8d7b68')                       // → true (too little color to have a hue of its own: OKLCH chroma under 0.08)
 getRgb('coral')                              // → { r: 255, g: 127, b: 80 }
 getHex('rgb(255, 0, 0)')                     // → '#ff0000'
 getOklch('#6750a4')                          // → { l, c, h } (OKLCH: perceptual lightness 0-1, chroma, hue in degrees); null if unparseable

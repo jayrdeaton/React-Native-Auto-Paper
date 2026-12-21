@@ -13,7 +13,7 @@ Part of the `@rific` package ecosystem. Published at https://www.npmjs.com/packa
 ```bash
 npm run build       # tsup, outputs CJS + ESM + types to dist/
 npm run check       # TypeScript type check (tsc --noEmit)
-npm test            # Jest (455 tests)
+npm test            # Jest (469 tests)
 npm run test:watch  # Jest in watch mode
 npm run build       # Full build via tsup
 ```
@@ -76,6 +76,7 @@ src/
     getTriadicPalette.ts    - generates primary/secondary/tertiary across 6 harmony modes
     getThirdColor.ts        - derives a third color maximally distinct in hue from two arbitrary inputs
     isDarkColor.ts          - WCAG relative luminance check
+    isGrayColor.ts          - whether a color is too gray to build a harmony on (OKLCH chroma under 0.08)
   redux/
     themeSlice.ts           - optional Redux slice: initialize / setAppearance / setColor / setBlur / setHarmony
 ```
@@ -95,7 +96,7 @@ src/
 - Wrapper components: `Appbar`, `AppearancePicker`, `AutoAppearancePicker`, `AutoPalettePicker`, `BlurView`, `BottomNavigation`, `Button`, `Chip`, `ColorPicker`, `Dialog`, `FadingScrollView`, `FAB`, `HarmonyPicker`, `IconButton`, `Menu`, `PalettePicker`, `TextInput`
 - `themeReducer` / `themeActions` / `createThemeReducer` / selectors / `ThemeState`: optional Redux integration
 - `getColorRoles(base, surface, containerAlpha?)` / `ColorRoles` type: MD3 color/onColor/container/onContainer role quadruple. `onColor` stays light while light text reads on the color at 2.5:1 and turns dark below that (since 0.13.4; it used to follow `isDarkColor`, which gave light-ish colors like light green, cyan, amber and light blue near-white text at about 2:1)
-- Color utils: `getTriadicPalette`, `getThirdColor`, `getBlendedColor`, `getTonalColor`, `getTintTextColor`, `getContrastColor`, `getContrastRatio`, `getLuminance`, `isDarkColor`, `getRgb`, `getHex`, `getOklch`, `getOklchHex`, `getChalkboardColor`, `createChalkboardTone`
+- Color utils: `getTriadicPalette`, `getThirdColor`, `getBlendedColor`, `getTonalColor`, `getTintTextColor`, `getContrastColor`, `getContrastRatio`, `getLuminance`, `isDarkColor`, `isGrayColor`, `getRgb`, `getHex`, `getOklch`, `getOklchHex`, `getChalkboardColor`, `createChalkboardTone`
 
 ## Design Notes
 
@@ -180,3 +181,13 @@ Enforced by ESLint + Prettier, run `npm run lint` before finishing any task.
 ## BlurView's `surfaceOpacity` (2026-12-18, released in 0.17.0)
 
 `BlurView` takes `surfaceOpacity` (0 to 1): how much of the surface lies over the blur, in place of the frost's own wash. Without it the frost carries expo-blur's light or dark tint (on web `rgba(249,249,249)` or `rgba(25,25,25)` at up to 78%, `intensity / 100 * 0.78`) under `settings.blurTint`'s surface layer, about half opaque at the default intensity, so little shows through. With it, web leaves the tint out (`backgroundColor: 'transparent'`, the backdrop-filter kept), the surface layer takes that opacity, and iOS blurs with the thinnest material (`systemUltraThinMaterialLight`/`Dark`) instead of `light`/`dark`; Android, which blurs only with a `blurTarget`, keeps its tints. For @tastic/shell's loadout sheet over AtlasTastic's map (Jay, 2026-12-18: "I can't hardly see through the frost"), which uses `intensity={30}` (a 6px blur) and `surfaceOpacity={0.15}`: at a 20px blur a pale map read as one flat grey however thin the wash, so the blur's strength matters as much. Tests in `BlurView.test.tsx` (iOS's material, web without the wash), README's prop table. AtlasTastic and the shell run it through yalc until it's released.
+
+## Grays: `isGrayColor` and `getTriadicPalette`'s `grayFallback` (2026-12-21, released in 0.18.0)
+
+A harmony only turns the seed's hue and keeps its saturation, so a gray seed gives three grays. AtlasTastic and KeyTastic each worked around it in their own `src/theme.ts` (a gray player keeps their color and gets the default color's partners), and Jay took it to be part of this package already, so it is now: `getTriadicPalette(color, harmony, grayFallback?)`, with `isGrayColor` exported for a caller that needs to know which colors those are. `@tastic/shell`'s `createSeatTheme` is the first to use both.
+
+- **Opt-in:** without `grayFallback` nothing changes. `Provider`, `useComputedTheme` and the pickers' previews still turn a plain gray seed into three grays, since the package has no color of its own to borrow from; an app passes the result as an explicit triad.
+- **0.08** is the games' number: Brown, Taupe and Blue Grey are 0.036 to 0.053, and the next grayest swatch, Teal, is 0.107.
+- **It doesn't keep the borrowed colors clear of the gray:** Emerald's tertiary is 0.13 from Brown in OKLab, near enough to look alike.
+
+Tests: `isGrayColor.test.ts`, and `getTriadicPalette.test.ts`'s "a gray" block. README: "Grays", and the color utilities.
