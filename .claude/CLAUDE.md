@@ -13,7 +13,7 @@ Part of the `@rific` package ecosystem. Published at https://www.npmjs.com/packa
 ```bash
 npm run build       # tsup, outputs CJS + ESM + types to dist/
 npm run check       # TypeScript type check (tsc --noEmit)
-npm test            # Jest (469 tests)
+npm test            # Jest (479 tests)
 npm run test:watch  # Jest in watch mode
 npm run build       # Full build via tsup
 ```
@@ -191,3 +191,14 @@ A harmony only turns the seed's hue and keeps its saturation, so a gray seed giv
 - **It doesn't keep the borrowed colors clear of the gray:** Emerald's tertiary is 0.13 from Brown in OKLab, near enough to look alike.
 
 Tests: `isGrayColor.test.ts`, and `getTriadicPalette.test.ts`'s "a gray" block. README: "Grays", and the color utilities.
+
+## An app's own surfaces: `surfaces` (2026-12-22, released in 0.19.0)
+
+`Provider` takes `surfaces` (`useComputedTheme`'s fifth argument): a `surface`, `onSurface` and `onSurfaceVariant` for light, dark or both, in place of MD3's. For TiltTastic, whose screens lie on a wooden table (Jay, 2026-12-22, "to better match the wood"): MD3's lilac white and blue black cards looked pasted onto it.
+
+- **All three colors or none**, so nobody sets a surface and keeps text made for another one. They're used as given: the package checks nothing, the README points to `getContrastRatio`.
+- **What follows the surface:** every container and `surfaceVariant` (already blended toward it), the elevation levels, `outlineVariant` and the disabled pair. The elevation levels step toward a gray in Material's case; over an app's own surface they step toward its own text by about as much (0.27 light, 0.19 dark, what `#c2c2c2` and `#424242` come to on MD3's), so a raised cream card is a deeper cream, not a gray one.
+- **`background` doesn't**, nor the inverse pair (snackbars) or `outline`.
+- Unset, the theme is exactly as it was. It must be referentially stable, as `paletteTone` must: both are effect dependencies.
+
+Tests: `useComputedTheme.test.ts`' "surfaces" block and `ThemeProvider.test.tsx`' "surfaces". README: `Provider`'s table and "Your own surfaces".

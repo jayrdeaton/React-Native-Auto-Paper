@@ -127,6 +127,15 @@ describe('Provider', () => {
     })
   })
 
+  describe('surfaces', () => {
+    it('hands them to the theme computation', () => {
+      const surfaces = { light: { surface: '#F4E8D3', onSurface: '#332214', onSurfaceVariant: '#664E38' } }
+      render(<Provider surfaces={surfaces}>{null}</Provider>)
+
+      expect(mockUseComputedTheme).toHaveBeenLastCalledWith(defaultThemeSettings.appearance, defaultThemeSettings.color, defaultThemeSettings.harmony, undefined, surfaces)
+    })
+  })
+
   describe('paletteTone', () => {
     let seenTone: unknown = 'unset'
     const ToneConsumer = () => {
@@ -141,7 +150,7 @@ describe('Provider', () => {
         </Provider>
       )
 
-      expect(mockUseComputedTheme).toHaveBeenLastCalledWith(defaultThemeSettings.appearance, defaultThemeSettings.color, defaultThemeSettings.harmony, getChalkboardColor)
+      expect(mockUseComputedTheme).toHaveBeenLastCalledWith(defaultThemeSettings.appearance, defaultThemeSettings.color, defaultThemeSettings.harmony, getChalkboardColor, undefined)
       expect(seenTone).toBe(getChalkboardColor)
     })
 
@@ -152,7 +161,7 @@ describe('Provider', () => {
         </Provider>
       )
 
-      expect(mockUseComputedTheme).toHaveBeenLastCalledWith(defaultThemeSettings.appearance, defaultThemeSettings.color, defaultThemeSettings.harmony, undefined)
+      expect(mockUseComputedTheme).toHaveBeenLastCalledWith(defaultThemeSettings.appearance, defaultThemeSettings.color, defaultThemeSettings.harmony, undefined, undefined)
       expect(seenTone).toBeUndefined()
     })
   })

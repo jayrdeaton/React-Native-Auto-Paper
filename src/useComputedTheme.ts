@@ -58,9 +58,26 @@ export type SemanticColorRoles = {
 // with react-native-paper's own `useTheme<T>()` generic (see useTheme.ts's useAutoPaperTheme).
 export type AutoPaperTheme = Omit<MD3Theme, 'colors'> & { colors: MD3Theme['colors'] & SemanticColorRoles }
 
+// An app's own surface in one appearance, with the text drawn on it: the color of every card, dialog, sheet and menu
+// (`surface`), its words and icons (`onSurface`), and its quieter ones (`onSurfaceVariant`). All three, since text made
+// for another surface can't be trusted to read on this one.
+export type SurfaceColors = { surface: string; onSurface: string; onSurfaceVariant: string }
+
+// Provider's `surfaces`: one for each appearance, either of which can be left out to keep Material's.
+export type Surfaces = { light?: SurfaceColors; dark?: SurfaceColors }
+
+// What `surfaces` stands in for in the MD3 theme. The three colors as given, and what Material makes of them: its
+// disabled pair (12% and 38% of the text color) and its divider, as far from the surface toward the text as MD3's own.
+function surfaceRoles({ surface, onSurface, onSurfaceVariant }: SurfaceColors) {
+  const colors = { surface: normalizeExplicitColor(surface), onSurface: normalizeExplicitColor(onSurface), onSurfaceVariant: normalizeExplicitColor(onSurfaceVariant) }
+  const { r, g, b } = getRgb(colors.onSurface)!
+  return { ...colors, surfaceDisabled: `rgba(${r}, ${g}, ${b}, 0.12)`, onSurfaceDisabled: `rgba(${r}, ${g}, ${b}, 0.38)`, outlineVariant: getBlendedColor(colors.onSurfaceVariant, colors.surface, 0.28) }
+}
+
 // `paletteTone` (optional, see Provider's prop of the same name) maps each resolved palette color
-// before anything is derived from it. It must be referentially stable: it's a dependency.
-export function useComputedTheme(appearance: ThemeAppearance, color: string | TriadicPalette, harmony: ColorHarmony = 'split-complementary', paletteTone?: PaletteTone): AutoPaperTheme | null {
+// before anything is derived from it. `surfaces` (optional, the same) replaces MD3's surface and its text. Both must be
+// referentially stable: they're dependencies.
+export function useComputedTheme(appearance: ThemeAppearance, color: string | TriadicPalette, harmony: ColorHarmony = 'split-complementary', paletteTone?: PaletteTone, surfaces?: Surfaces): AutoPaperTheme | null {
   const [theme, setTheme] = useState<AutoPaperTheme | null>(null)
 
   // Destructured to primitives (rather than depending on `color` itself below) so that passing a
@@ -75,7 +92,9 @@ export function useComputedTheme(appearance: ThemeAppearance, color: string | Tr
     if (resolved === 'system') resolved = Appearance.getColorScheme()
     if (resolved === 'no-preference' || !resolved) resolved = 'light'
     const base = resolved === 'dark' ? MD3DarkTheme : MD3LightTheme
-    const surface = base.colors.surface
+    const own = base.dark ? surfaces?.dark : surfaces?.light
+    const ownRoles = own && surfaceRoles(own)
+    const surface = ownRoles?.surface ?? base.colors.surface
 
     // error/onError/errorContainer/onErrorContainer are deliberately left untouched below (not run
     // through getColorRoles like success/warning/primary/secondary/tertiary are): they're a fixed,
@@ -91,6 +110,7 @@ export function useComputedTheme(appearance: ThemeAppearance, color: string | Tr
       ...base,
       colors: {
         ...base.colors,
+        ...ownRoles,
         elevation: { ...base.colors.elevation },
         success: successRoles.color,
         onSuccess: successRoles.onColor,
@@ -140,7 +160,9 @@ export function useComputedTheme(appearance: ThemeAppearance, color: string | Tr
     _theme.colors.surfaceVariant = tintSurface(0.2)
     _theme.colors.outline = getBlendedColor(palette.primary, base.colors.outline, 0.45)
 
-    const grey = base.dark ? '#424242' : '#c2c2c2'
+    // The gray the elevation levels step toward. An app's own surface steps toward its own text instead, about as far, so a
+    // raised cream card is a deeper cream rather than a gray one.
+    const grey = ownRoles ? getBlendedColor(ownRoles.onSurface, surface, base.dark ? 0.19 : 0.27) : base.dark ? '#424242' : '#c2c2c2'
     const blendedGrey = getBlendedColor(blended, grey, 0.05)
     _theme.colors.elevation = {
       ..._theme.colors.elevation,
@@ -152,7 +174,7 @@ export function useComputedTheme(appearance: ThemeAppearance, color: string | Tr
     }
 
     setTheme(_theme)
-  }, [appearance, primaryInput, secondaryInput, tertiaryInput, harmony, paletteTone])
+  }, [appearance, primaryInput, secondaryInput, tertiaryInput, harmony, paletteTone, surfaces])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: first render must stay theme-less (README's onReady/splash-screen contract) and Appearance must not be read during render (SSR/hydration risk)

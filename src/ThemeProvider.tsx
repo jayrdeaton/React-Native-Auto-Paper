@@ -8,7 +8,7 @@ import type { MaskedViewModule } from './components/FadingScrollView'
 import type { ExpoNavigationBarModule } from './navigation-bar'
 import { type PaperDefaults, PaperDefaultsContext } from './PaperDefaultsContext'
 import { type ThemeSettings, themeSettingsProvider, useThemeSettingsInternal } from './ThemeSettingsContext'
-import { useComputedTheme } from './useComputedTheme'
+import { type Surfaces, useComputedTheme } from './useComputedTheme'
 import type { PaletteTone } from './utils/getChalkboardColor'
 
 // expo-navigation-bar/expo-blur are no longer auto-detected via require() - Metro doesn't
@@ -74,6 +74,13 @@ export type ProviderProps = {
   statusBar?: boolean
   statusBarProps?: StatusBarProps
   style?: StyleProp<ViewStyle>
+  /** The app's own surface colors, light and dark, in place of Material's near white and near black: every card,
+   * dialog, sheet and menu, the text on them, and what the theme derives from the surface (containers, `surfaceVariant`,
+   * elevation, dividers, disabled text). For an app whose background is a color or a picture that neutral cards look
+   * pasted onto (a wooden table: cream cards, walnut ones in dark). Either appearance can be left out. `background` stays
+   * as it is. Check that the text pair reads on its surface (`getContrastRatio`): it's used as given. Must be
+   * referentially stable (a module-level constant), as `paletteTone` must. */
+  surfaces?: Surfaces
 }
 
 // createSettingsContext's generated Provider only exposes `settings` to descendants (via its
@@ -82,10 +89,10 @@ export type ProviderProps = {
 // wrapper for the settings half; ThemeProviderBody (an actual descendant, reached via
 // useThemeSettingsInternal()) does all the theme-computation/gating work the single combined
 // component used to do directly.
-export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, maskedView, navigationBar, onChange, onNavBarChange, onReady, paletteTone, reanimated, statusBar, statusBarProps, style }: ProviderProps) {
+export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, maskedView, navigationBar, onChange, onNavBarChange, onReady, paletteTone, reanimated, statusBar, statusBarProps, style, surfaces }: ProviderProps) {
   return (
     <ThemeSettingsProvider initialValue={initialValue} onChange={onChange}>
-      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} maskedView={maskedView} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style}>
+      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} maskedView={maskedView} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style} surfaces={surfaces}>
         {children}
       </ThemeProviderBody>
     </ThemeSettingsProvider>
@@ -96,10 +103,10 @@ const ThemeSettingsProvider = themeSettingsProvider
 
 type ThemeProviderBodyProps = Omit<ProviderProps, 'initialValue' | 'onChange'>
 
-function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, maskedView, navigationBar, onNavBarChange, onReady, paletteTone, reanimated, statusBar = true, statusBarProps, style }: ThemeProviderBodyProps) {
+function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, maskedView, navigationBar, onNavBarChange, onReady, paletteTone, reanimated, statusBar = true, statusBarProps, style, surfaces }: ThemeProviderBodyProps) {
   const { settings } = useThemeSettingsInternal()
 
-  const computedTheme = useComputedTheme(settings.appearance, settings.color, settings.harmony, paletteTone)
+  const computedTheme = useComputedTheme(settings.appearance, settings.color, settings.harmony, paletteTone, surfaces)
   // Layered on top of useComputedTheme's own output rather than folded into it - that hook only
   // ever recomputes for a color/appearance/harmony change, and fontFamily is a completely
   // independent axis; merging it there would mean either re-running the whole color computation on

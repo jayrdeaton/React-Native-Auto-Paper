@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { Appearance } from 'react-native'
 import { MD3DarkTheme, MD3LightTheme } from 'react-native-paper'
 
-import { SEMANTIC_BASE_COLORS, ThemeAppearance, useComputedTheme } from '../useComputedTheme'
+import { SEMANTIC_BASE_COLORS, type Surfaces, ThemeAppearance, useComputedTheme } from '../useComputedTheme'
 import { getBlendedColor } from '../utils/getBlendedColor'
 import { getChalkboardColor, type PaletteTone } from '../utils/getChalkboardColor'
 import { getColorRoles } from '../utils/getColorRoles'
@@ -194,6 +194,60 @@ describe('useComputedTheme', () => {
       expect(result.current?.colors.onError).toBe(MD3DarkTheme.colors.onError)
       expect(result.current?.colors.errorContainer).toBe(MD3DarkTheme.colors.errorContainer)
       expect(result.current?.colors.onErrorContainer).toBe(MD3DarkTheme.colors.onErrorContainer)
+    })
+  })
+
+  describe('surfaces', () => {
+    const WOOD: Surfaces = {
+      light: { surface: '#F4E8D3', onSurface: '#332214', onSurfaceVariant: '#664E38' },
+      dark: { surface: '#2B1F17', onSurface: '#F5E8D4', onSurfaceVariant: '#CCB69C' }
+    }
+    const themed = (mode: 'light' | 'dark', surfaces?: Surfaces) => renderHook(() => useComputedTheme(mode, '#2196f3', 'split-complementary', undefined, surfaces)).result.current!.colors
+    const near = (a: string, b: string) => Math.hypot(...[0, 2, 4].map((i) => parseInt(a.slice(1 + i, 3 + i), 16) - parseInt(b.slice(1 + i, 3 + i), 16)))
+
+    it.each(['light', 'dark'] as const)("draws the app's own surface and text (%s)", (mode) => {
+      const colors = themed(mode, WOOD)
+      const own = WOOD[mode]!
+      expect([colors.surface, colors.onSurface, colors.onSurfaceVariant].map((c) => c.toLowerCase())).toEqual([own.surface, own.onSurface, own.onSurfaceVariant].map((c) => c.toLowerCase()))
+      expect(colors.elevation.level1).toBe(colors.surface)
+    })
+
+    it.each(['light', 'dark'] as const)('derives the containers, tint, divider and disabled text from it (%s)', (mode) => {
+      const colors = themed(mode, WOOD)
+      const own = WOOD[mode]!
+      const primary = getColorRoles(colors.primary, colors.surface)
+      expect([colors.primaryContainer, colors.onPrimaryContainer]).toEqual([primary.container, primary.onContainer])
+      expect(colors.successContainer).toBe(getColorRoles(SEMANTIC_BASE_COLORS.success, colors.surface).container)
+      expect(colors.surfaceVariant).toBe(getBlendedColor(getBlendedColor(colors.primary, colors.secondary, 0.5), own.surface, 0.2))
+      expect(colors.outlineVariant).toBe(getBlendedColor(own.onSurfaceVariant, own.surface, 0.28))
+      const text = [1, 3, 5].map((i) => parseInt(own.onSurface.slice(i, i + 2), 16)).join(', ')
+      expect([colors.surfaceDisabled, colors.onSurfaceDisabled]).toEqual([`rgba(${text}, 0.12)`, `rgba(${text}, 0.38)`])
+    })
+
+    it.each(['light', 'dark'] as const)('steps the elevation levels toward its own text, each further than the last (%s)', (mode) => {
+      const { elevation, surface } = themed(mode, WOOD)
+      const steps = [elevation.level2, elevation.level3, elevation.level4, elevation.level5].map((level) => near(level, surface))
+      expect(steps).toEqual([...steps].sort((a, b) => a - b))
+      expect(steps[0]).toBeGreaterThan(0)
+      // Still a warm color: more red than blue, as the surface is.
+      expect(parseInt(elevation.level5.slice(1, 3), 16)).toBeGreaterThan(parseInt(elevation.level5.slice(5, 7), 16))
+    })
+
+    it('leaves an appearance it has nothing for, and everything without it, exactly as they were', () => {
+      expect(themed('dark', { light: WOOD.light })).toEqual(themed('dark'))
+      expect(themed('light', {})).toEqual(themed('light'))
+    })
+
+    it("leaves the palette's own colors and the background alone", () => {
+      const [plain, wood] = [themed('light'), themed('light', WOOD)]
+      const same = ['primary', 'secondary', 'tertiary', 'success', 'warning', 'danger', 'error', 'background', 'outline'] as const
+      expect(same.map((role) => wood[role])).toEqual(same.map((role) => plain[role]))
+    })
+
+    it('refuses a color it cannot read', () => {
+      const quiet = jest.spyOn(console, 'error').mockImplementation(() => {})
+      expect(() => themed('light', { light: { ...WOOD.light!, surface: 'oak' } })).toThrow('Invalid color format: oak')
+      quiet.mockRestore()
     })
   })
 

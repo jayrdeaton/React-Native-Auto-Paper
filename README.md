@@ -293,8 +293,24 @@ export default function App() {
 | `statusBar` | `boolean` | Renders React Native's `StatusBar`, styled from the theme (here and in `Appbar.Header`). Default `true`. Pass `false` when the app sets the status bar per screen instead (react-native-screens' `statusBarStyle`/`statusBarHidden` screen options, which need `UIViewControllerBasedStatusBarAppearance` on): there a React Native `StatusBar` logs an error. An app linked against the iOS 27 SDK can't set the status bar app-wide at all, which is the only way that component works on iOS, so per-screen options are the way to style it there. |
 | `statusBarProps` | `StatusBarProps` | Spread over the auto-derived `StatusBar` defaults (ignored when `statusBar` is `false`) |
 | `style` | `StyleProp<ViewStyle>` | Applied to the wrapper `View` |
+| `surfaces` | `Surfaces` | (0.19.0+) The app's own surface colors in place of Material's near white and near black: `{ light?: SurfaceColors, dark?: SurfaceColors }`, each a `surface` (every card, dialog, sheet and menu), an `onSurface` (its text and icons) and an `onSurfaceVariant` (the quieter ones). The containers, `surfaceVariant`, elevation levels, `outlineVariant` and the disabled pair are derived from them; `background` isn't. The text colors are used as given, so check they read on their surface with `getContrastRatio`. Must be referentially stable (a module-level constant). Either appearance can be left out to keep Material's. See "Your own surfaces". |
 
 `Provider` also renders its own `Portal.Host`, nested inside everything it injects, so anything rendered through `react-native-paper`'s `Portal` (this package's `Dialog`, Paper's `Menu` and `Tooltip`, or a `Modal`/`Snackbar`/anything else you wrap in `<Portal>` yourself) still sees `expoBlur`, `reanimated` and `defaults`. Paper's own host sits above all of those and its `Portal` only carries the theme across, so without this a portaled `Dialog` or `Menu` would silently render its solid fallback. Contexts your app provides *inside* `Provider` (a toast provider, say) are a separate matter: portal content can't see them unless you render another `<Portal.Host>` below them.
+
+#### Your own surfaces
+
+Material's surfaces are a neutral near white and near black. Over a background with a strong color of its own (a wooden table, a felt), give the cards and dialogs colors that belong with it:
+
+```tsx
+import { Provider, type Surfaces } from '@rific/auto-paper'
+
+const SURFACES: Surfaces = {
+  light: { surface: '#F4E8D3', onSurface: '#332214', onSurfaceVariant: '#664E38' },
+  dark: { surface: '#2B1F17', onSurface: '#F5E8D4', onSurfaceVariant: '#CCB69C' }
+}
+
+<Provider surfaces={SURFACES}>{children}</Provider>
+```
 
 `ThemeSettings` fields:
 
@@ -347,7 +363,7 @@ set({ color: '#e91e63' })
 set({ harmony: 'triadic' })
 ```
 
-### `useComputedTheme(appearance, color, harmony?)`
+### `useComputedTheme(appearance, color, harmony?, paletteTone?, surfaces?)`
 
 Returns `AutoPaperTheme | null`: `MD3Theme` plus `success`/`warning`/`danger` color roles (see below). `null` on the first render while the theme computes.
 
