@@ -1,6 +1,7 @@
 import { SegmentedButtons } from 'react-native-paper'
 
 import type { ColorHarmony } from '../utils/getTriadicPalette'
+import { SEGMENT_THEME } from './segmentTheme'
 
 const HARMONIES: { label: string; value: ColorHarmony; icon: string }[] = [
   { label: 'Triadic', value: 'triadic', icon: 'triangle-outline' },
@@ -44,6 +45,7 @@ type Props = {
 export const HarmonyPicker = ({ value, onChange, showLabels = true, checkedColor, uncheckedColor, checkedContainerColor, uncheckedContainerColor }: Props) => (
   <SegmentedButtons
     value={value}
+    theme={SEGMENT_THEME}
     onValueChange={(v) => onChange(v as ColorHarmony)}
     buttons={HARMONIES.map((h) => {
       const checked = h.value === value

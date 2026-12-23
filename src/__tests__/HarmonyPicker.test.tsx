@@ -68,6 +68,12 @@ describe('HarmonyPicker', () => {
     })
   })
 
+  it('rounds the ends at 19pt, so iOS draws the last segment clean', () => {
+    render(<HarmonyPicker value='triadic' onChange={jest.fn()} />)
+
+    expect(mockSegmentedButtons.mock.calls[0][0].theme).toEqual({ roundness: 3.8 })
+  })
+
   it('passes value through and maps onValueChange to onChange, casting back to ColorHarmony', () => {
     const onChange = jest.fn()
     render(<HarmonyPicker value='analogous' onChange={onChange} />)

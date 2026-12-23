@@ -421,7 +421,9 @@ function SettingsScreen() {
 | `onChange` | `(appearance: ThemeAppearance) => void` | Called when a segment is tapped |
 | `showLabels` | `boolean` | Set `false` for icon-only segments, useful in tight layouts where "System" would truncate. `accessibilityLabel` is always set regardless, so screen readers still announce the full word. Defaults to `true` |
 | `icons` | `AppearanceIcons` | Per-value icon overrides: pass just the ones you want to change (e.g. `{ system: 'theme-light-dark' }`), merged over the defaults (`monitor` / `white-balance-sunny` / `weather-night`) |
-| `segmentedButtons` | `ComponentType<AppearanceSegmentsProps>` | Draws the segments in place of `react-native-paper`'s `SegmentedButtons`, e.g. `@rific/feedback-press`'s, so a tap plays the app's press sound and haptic like its other buttons. It gets `value`, `onValueChange` (typed to take a multi-select array too, which the picker ignores) and `buttons`. Defaults to Paper's |
+| `segmentedButtons` | `ComponentType<AppearanceSegmentsProps>` | Draws the segments in place of `react-native-paper`'s `SegmentedButtons`, e.g. `@rific/feedback-press`'s, so a tap plays the app's press sound and haptic like its other buttons. It gets `value`, `onValueChange` (typed to take a multi-select array too, which the picker ignores), `buttons` and `theme` (`{ roundness: 3.8 }`, see below). Defaults to Paper's |
+
+Paper rounds the end segments at 5 x the theme's `roundness`, 20pt by default, and at that size iOS smears a thin line across the last one. The picker passes its control a `theme` of `{ roundness: 3.8 }` in place of your theme's own `roundness`: 19pt corners, which draw clean and still look fully round. If you draw the segments yourself with Paper's `SegmentedButtons`, pass `theme` on to it, or give it one of your own. `HarmonyPicker` is rounded the same.
 
 ### `AutoAppearancePicker`
 

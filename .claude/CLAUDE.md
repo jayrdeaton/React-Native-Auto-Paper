@@ -13,7 +13,7 @@ Part of the `@rific` package ecosystem. Published at https://www.npmjs.com/packa
 ```bash
 npm run build       # tsup, outputs CJS + ESM + types to dist/
 npm run check       # TypeScript type check (tsc --noEmit)
-npm test            # Jest (479 tests)
+npm test            # Jest (482 tests)
 npm run test:watch  # Jest in watch mode
 npm run build       # Full build via tsup
 ```
@@ -61,6 +61,7 @@ src/
     Menu.tsx                - wraps Paper Menu with blur-aware surface
     PalettePicker.tsx       - like ColorPicker, but each swatch (and the trigger) renders a 3-wedge pie previewing the full triadic palette instead of a flat swatch
     TextInput.tsx           - thin wrapper applying PaperDefaults
+    segmentTheme.ts         - SEGMENT_THEME ({ roundness: 3.8 }), what AppearancePicker and HarmonyPicker hand their segments so iOS draws them clean
   utils/
     colorNames.ts           - CSS named color to hex map
     getRgb.ts               - parses hex / rgb / rgba / named colors into { r, g, b, a? }
@@ -202,3 +203,14 @@ Tests: `isGrayColor.test.ts`, and `getTriadicPalette.test.ts`'s "a gray" block. 
 - Unset, the theme is exactly as it was. It must be referentially stable, as `paletteTone` must: both are effect dependencies.
 
 Tests: `useComputedTheme.test.ts`' "surfaces" block and `ThemeProvider.test.tsx`' "surfaces". README: `Provider`'s table and "Your own surfaces".
+
+## The pickers' smeared last segment on iOS (2026-12-22, released in 0.19.1)
+
+Paper rounds `SegmentedButtons`' ends at 5 x the theme's roundness (20pt), and React Native draws the border of a view with uneven corners as a stretched image that needs 2 x the corner plus 1pt of height: 41pt, where a segment is 40.33pt on iOS. So the last segment's left border was smeared across it as a thin line, in Settings' Appearance picker in every app (Jay's screenshot, TiltTastic). The web never shows it.
+
+- **The fix:** `AppearancePicker` and `HarmonyPicker` pass `theme={SEGMENT_THEME}` (`{ roundness: 3.8 }`, a 19pt corner, which needs 39pt). Never a smaller `density`, which is too short for 19pt too.
+- **`AppearanceSegmentsProps` has a `theme` now**, so the rounding reaches a caller's own `segmentedButtons` whatever its version. A caller that wants another passes its own in that control.
+- **It replaces the app theme's own `roundness`** in these two pickers. No app of Jay's sets one and uses them.
+- `@rific/feedback-press`'s `SegmentedButtons` has the same default of its own, for its uses outside these pickers.
+
+Tests: `AppearancePicker.test.tsx` and `HarmonyPicker.test.tsx`. README: under `AppearancePicker`'s props.

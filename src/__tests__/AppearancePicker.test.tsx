@@ -60,6 +60,22 @@ describe('AppearancePicker', () => {
     expect(onChange).toHaveBeenCalledWith('dark')
   })
 
+  it("rounds the ends at 19pt, so iOS draws the last segment clean, on Paper's segments and a caller's own alike", () => {
+    const Segments = jest.fn((_props: AppearanceSegmentsProps) => null)
+    render(<AppearancePicker value='light' onChange={jest.fn()} />)
+    render(<AppearancePicker value='light' onChange={jest.fn()} segmentedButtons={Segments} />)
+
+    expect(mockSegmentedButtons.mock.calls[0][0].theme).toEqual({ roundness: 3.8 })
+    expect(Segments.mock.calls[0][0].theme).toEqual({ roundness: 3.8 })
+  })
+
+  it("lets a caller's own segments draw with a theme of their own", () => {
+    const Square = (props: AppearanceSegmentsProps) => <SegmentedButtons {...props} theme={{ ...props.theme, roundness: 1 }} />
+    render(<AppearancePicker value='light' onChange={jest.fn()} segmentedButtons={Square} />)
+
+    expect(mockSegmentedButtons.mock.calls[0][0].theme).toEqual({ roundness: 1 })
+  })
+
   it('ignores a multi-select array, since the picker is never multi-select', () => {
     const Segments = jest.fn((_props: AppearanceSegmentsProps) => null)
     const onChange = jest.fn()

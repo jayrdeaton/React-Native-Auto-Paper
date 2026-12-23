@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { SegmentedButtons } from 'react-native-paper'
 
 import type { ThemeAppearance } from '../useComputedTheme'
+import { SEGMENT_THEME } from './segmentTheme'
 
 const APPEARANCES: { label: string; value: ThemeAppearance }[] = [
   { label: 'System', value: 'system' },
@@ -14,12 +15,15 @@ export type AppearanceIcons = Partial<Record<ThemeAppearance, string>>
 /**
  * What the picker hands its segmented control: a single-select bar's props, as Paper's
  * `SegmentedButtons` takes them. `onValueChange` accepts a multi-select bar's array too, so a
- * control typed for both (`@rific/feedback-press`'s `SegmentedButtons`) fits.
+ * control typed for both (`@rific/feedback-press`'s `SegmentedButtons`) fits. `theme` rounds the
+ * ends at 19pt, which keeps iOS from smearing the last segment's border (see segmentTheme.ts): a
+ * control that draws Paper's segments passes it on.
  */
 export type AppearanceSegmentsProps = {
   value: string
   onValueChange: (value: string | string[]) => void
   buttons: { value: string; label?: string; icon: string; accessibilityLabel: string }[]
+  theme: { roundness: number }
 }
 
 // 'monitor' (a plain device/screen glyph) reads more clearly as "match my device" than
@@ -51,5 +55,5 @@ export const AppearancePicker = ({ value, onChange, showLabels = true, icons, se
   const onValueChange = (v: string | string[]) => {
     if (typeof v === 'string') onChange(v as ThemeAppearance)
   }
-  return <Segments value={value} onValueChange={onValueChange} buttons={APPEARANCES.map((a) => ({ value: a.value, label: showLabels ? a.label : undefined, icon: resolvedIcons[a.value], accessibilityLabel: a.label }))} />
+  return <Segments value={value} onValueChange={onValueChange} buttons={APPEARANCES.map((a) => ({ value: a.value, label: showLabels ? a.label : undefined, icon: resolvedIcons[a.value], accessibilityLabel: a.label }))} theme={SEGMENT_THEME} />
 }
