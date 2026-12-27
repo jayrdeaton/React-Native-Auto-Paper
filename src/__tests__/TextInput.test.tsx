@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { createRef, type Ref } from 'react'
+import { type ComponentRef, createRef, type Ref } from 'react'
 import { TextInput as RNTextInput } from 'react-native'
 import { TextInput as PaperTextInput, type TextInputProps } from 'react-native-paper'
 
@@ -45,7 +45,7 @@ describe('TextInput', () => {
   })
 
   it('forwards a matching ref to the mocked PaperTextInput as the second render argument', () => {
-    const ref = createRef<RNTextInput>()
+    const ref = createRef<ComponentRef<typeof RNTextInput>>()
     render(<TextInput label='Name' ref={ref} />)
     const [, forwardedRef] = paperTextInputRender.mock.calls[0]
     expect(forwardedRef).toBe(ref)

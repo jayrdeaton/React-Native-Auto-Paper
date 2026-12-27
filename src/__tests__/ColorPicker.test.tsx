@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 
 const openDialog = () => {
-  const { onPress } = mockTouchableRipple.mock.calls[0][0] as { onPress?: () => void }
+  const { onPress } = mockTouchableRipple.mock.calls[0][0] as unknown as { onPress?: () => void }
   act(() => onPress?.())
 }
 
@@ -36,7 +36,7 @@ describe('ColorPicker', () => {
   it('rings the trigger with the resting (unselected) ring against the theme outline', () => {
     render(<ColorPicker value='#ffffff' onChange={jest.fn()} />)
 
-    const { style } = mockTouchableRipple.mock.calls[0][0] as { style: object[] }
+    const { style } = mockTouchableRipple.mock.calls[0][0] as unknown as { style: object[] }
     expect(style).toEqual(expect.arrayContaining([expect.objectContaining(getSwatchRing('#ffffff', false, OUTLINE))]))
   })
 
@@ -74,7 +74,7 @@ describe('ColorPicker', () => {
   it('draws a 48pt trigger with a 20pt icon by default, with no extra touch area', () => {
     render(<ColorPicker value='#ffffff' onChange={jest.fn()} />)
 
-    const { hitSlop, style } = mockTouchableRipple.mock.calls[0][0] as { hitSlop?: number; style: object[] }
+    const { hitSlop, style } = mockTouchableRipple.mock.calls[0][0] as unknown as { hitSlop?: number; style: object[] }
     expect(style).toEqual(expect.arrayContaining([expect.objectContaining({ borderRadius: 24, height: 48, width: 48 })]))
     expect(mockIcon.mock.calls[0][0].size).toBe(20)
     expect(hitSlop).toBeUndefined()
@@ -83,7 +83,7 @@ describe('ColorPicker', () => {
   it('draws a smaller trigger at `size`, still taking taps out to 44pt', () => {
     render(<ColorPicker value='#ffffff' onChange={jest.fn()} size={40} />)
 
-    const { hitSlop, style } = mockTouchableRipple.mock.calls[0][0] as { hitSlop?: number; style: object[] }
+    const { hitSlop, style } = mockTouchableRipple.mock.calls[0][0] as unknown as { hitSlop?: number; style: object[] }
     expect(style).toEqual(expect.arrayContaining([expect.objectContaining({ borderRadius: 20, height: 40, width: 40 })]))
     expect(mockIcon.mock.calls[0][0].size).toBe(17)
     expect(hitSlop).toBe(2)

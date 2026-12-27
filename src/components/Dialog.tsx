@@ -105,8 +105,9 @@ function DialogComponent({ animatedStyle, blur: blurProp, dismissable = true, di
   const fade = { opacity }
   const styleOpacity = StyleSheet.flatten(style)?.opacity
   const cardFade = typeof styleOpacity === 'number' ? { opacity: Animated.multiply(opacity, styleOpacity) } : fade
-  const Backdrop = web ? AnimatedPressable : Pressable
-  const Card = web ? AnimatedBlurView : BlurView
+  // The animated types take a plain style too, so both are typed as the animated one.
+  const Backdrop = (web ? AnimatedPressable : Pressable) as typeof AnimatedPressable
+  const Card = (web ? AnimatedBlurView : BlurView) as typeof AnimatedBlurView
   const card = (
     <Card blur={blur} style={[styles.card, { borderRadius }, style, web && cardFade]} testID={`${testID}-surface`}>
       {content}
