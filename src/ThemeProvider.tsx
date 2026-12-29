@@ -49,7 +49,7 @@ export type ProviderProps = {
    * to keep each platform's system font (MD3's own default). */
   fontFamily?: string
   initialValue?: Partial<ThemeSettings>
-  /** Injects @react-native-masked-view/masked-view so `<FadingScrollView>` can fade its content out above a pinned footer on iOS and Android. Pass `import MaskedView from '@react-native-masked-view/masked-view'`; omit to have it scroll without the fade there (web never needs it). */
+  /** Injects @react-native-masked-view/masked-view so `<FadingScrollView>` can fade its content out above a pinned footer on iOS. Pass `import MaskedView from '@react-native-masked-view/masked-view'`; omit to have it scroll without the fade there (Android and web never need it). */
   maskedView?: MaskedViewModule
   /** Injects expo-navigation-bar so the Android nav bar icon style auto-syncs with the theme. Pass `import * as ExpoNavigationBar from 'expo-navigation-bar'`; omit (and don't pass onNavBarChange) to skip nav bar syncing entirely. */
   navigationBar?: ExpoNavigationBarModule

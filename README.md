@@ -34,10 +34,10 @@ Optional peer dependencies:
 ```bash
 npm install expo-blur                             # frosted-glass BlurView
 npm install expo-navigation-bar                   # (>= 56.0.0, SDK 54+) auto-syncs Android nav bar icon style to the theme when BottomNavigation is mounted
-npm install @react-native-masked-view/masked-view # (>= 0.3.0) FadingScrollView's edge fade on iOS and Android
+npm install @react-native-masked-view/masked-view # (>= 0.3.0) FadingScrollView's edge fade on iOS
 ```
 
-These integrations are opt-in: pass them to `Provider` (`expoBlur`, `maskedView`, `navigationBar`, and `reanimated` - see the prop table below), and the relevant wrappers pick them up automatically. Omit them and you still get working fallbacks: `BlurView` renders its solid (non-blur) look, `FadingScrollView` scrolls without its fade on iOS and Android, `BottomNavigation` simply skips nav-bar syncing, and `Dialog` treats `animatedStyle` as a no-op unless a reanimated module is injected.
+These integrations are opt-in: pass them to `Provider` (`expoBlur`, `maskedView`, `navigationBar`, and `reanimated` - see the prop table below), and the relevant wrappers pick them up automatically. Omit them and you still get working fallbacks: `BlurView` renders its solid (non-blur) look, `FadingScrollView` scrolls without its fade on iOS, `BottomNavigation` simply skips nav-bar syncing, and `Dialog` treats `animatedStyle` as a no-op unless a reanimated module is injected.
 
 The exported Redux slice has no dependency on `@reduxjs/toolkit`: it works with RTK stores, vanilla Redux, or no Redux at all.
 
@@ -283,7 +283,7 @@ export default function App() {
 | `children` | `ReactNode` | |
 | `defaults` | `PaperDefaults` | Prop defaults for wrapper components (see below) |
 | `expoBlur` | `ExpoBlurModule` | Injects `expo-blur` (`import * as ExpoBlur from 'expo-blur'`) so `<BlurView>` renders the real frosted-glass effect. Omit to always render its solid fallback. On Android, expo-blur only blurs when given a `blurTarget` and a `blurMethod` (`'dimezisBlurView'`, or `'dimezisBlurViewSdk31Plus'` on API 31+); without both, `<BlurView>` renders the solid fallback there too, rather than expo-blur's unblurred translucent tint. |
-| `maskedView` | `MaskedViewModule` | Injects `@react-native-masked-view/masked-view` (`import MaskedView from '@react-native-masked-view/masked-view'`) so `<FadingScrollView>` fades its content out above a pinned footer on iOS and Android. Omit to have it scroll without the fade there; web needs nothing. |
+| `maskedView` | `MaskedViewModule` | Injects `@react-native-masked-view/masked-view` (`import MaskedView from '@react-native-masked-view/masked-view'`) so `<FadingScrollView>` fades its content out above a pinned footer on iOS. Omit to have it scroll without the fade there; Android and web need nothing. |
 | `fontFamily` | `string` | Applied to every Paper typography variant (`bodyLarge`, `headlineMedium`, `labelSmall`, ...) via `configureFonts`'s flat-config mode - each variant keeps its own MD3 fontSize/lineHeight/weight, only fontFamily changes. Omit to keep each platform's system font. |
 | `navigationBar` | `ExpoNavigationBarModule` | Injects `expo-navigation-bar` (`import * as ExpoNavigationBar from 'expo-navigation-bar'`) so the Android nav bar icon style auto-syncs with the theme while a `BottomNavigation` is mounted. Omit (and don't pass `onNavBarChange`) to skip nav bar syncing entirely. |
 | `onNavBarChange` | `(color: string, dark: boolean) => void` | Overrides the built-in nav bar sync: called on Android when the theme changes while a `BottomNavigation` is mounted, instead of the automatic `navigationBar`-driven icon-style sync |
@@ -347,7 +347,7 @@ The rest of what `Provider` was given can be read the same way from inside its t
 |---|---|
 | `useReanimatedModule()` | The injected `reanimated` module, or `undefined` without one |
 | `useBlurModule()` | The injected `expoBlur` module, or `undefined` (what `BlurView` checks before it blurs) |
-| `useMaskedViewModule()` | The injected `maskedView` component, or `undefined` (what `FadingScrollView` checks before it fades on iOS and Android) |
+| `useMaskedViewModule()` | The injected `maskedView` component, or `undefined` (what `FadingScrollView` checks before it fades on iOS) |
 | `usePaletteTone()` | The `paletteTone` function, or `undefined` for the untoned palette. `AutoPalettePicker` previews its swatches through it, so a swatch picker of your own can show colors the way the theme will draw them |
 | `useNavBarContext()` | `{ navigationBar, onNavBarChange }`, as passed to `Provider` (what `BottomNavigation` syncs the Android nav bar with) |
 
@@ -583,7 +583,7 @@ import { Dialog, FadingScrollView, Provider } from '@rific/auto-paper'
 </Provider>
 ```
 
-On iOS and Android it needs `maskedView` injected into `Provider` (and React Native 0.77+, for the native gradient it masks with); without it, it scrolls with no fade. On web it uses a CSS `mask-image` and needs nothing (react-native-masked-view's web build doesn't mask). `style` goes on the outer box, so `flexGrow`/`flexShrink`/`alignSelf` work as on a plain `ScrollView`; every other prop, `onScroll`/`onLayout`/`onContentSizeChange` included, reaches the `ScrollView`.
+On iOS it needs `maskedView` injected into `Provider` (and React Native 0.77+, for the native gradient it masks with); without it, it scrolls with no fade. On Android it uses the `ScrollView`'s own `fadingEdgeLength` and needs nothing (a `MaskedView` there shows its mask, solid black, while its screen is leaving). On web it uses a CSS `mask-image` and needs nothing (react-native-masked-view's web build doesn't mask). `style` goes on the outer box, so `flexGrow`/`flexShrink`/`alignSelf` work as on a plain `ScrollView`; every other prop, `onScroll`/`onLayout`/`onContentSizeChange` included, reaches the `ScrollView`.
 
 ### `IconButton`
 

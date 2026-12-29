@@ -29,11 +29,15 @@ export type FadingScrollViewProps = Omit<ScrollViewProps, 'style'> & {
 // goes away, and the top fade only shows once scrolled down, so neither the last row nor the first
 // (a dialog's header, say) is ever dimmed at rest.
 //
-// iOS/Android: a MaskedView (from <Provider maskedView={...}>) whose top and bottom bands are React
-// Native's native linear gradient (experimental_backgroundImage). Without one passed in, content just scrolls
-// with no fade. Web: react-native-masked-view's web build renders only the mask element (it doesn't
-// mask), so the outer box gets a CSS mask-image instead, which react-native-web passes through; no
-// module needed there.
+// iOS: a MaskedView (from <Provider maskedView={...}>) whose top and bottom bands are React Native's native
+// linear gradient (experimental_backgroundImage). Without one passed in, content just scrolls with no fade.
+// Android: the ScrollView's own fading edge (fadingEdgeLength), which also fades to transparent and needs no
+// module. Never a MaskedView there: it hides its mask element with View.INVISIBLE, and Android draws the
+// children of a screen on its way out whether they're invisible or not (ViewGroup's disappearing children,
+// which react-native-screens keeps for its exit), so the mask's solid black covered the list and whatever was
+// behind it until the screen had gone (AtlasTastic's globe, 2026-12-29).
+// Web: react-native-masked-view's web build renders only the mask element (it doesn't mask), so the outer box
+// gets a CSS mask-image instead, which react-native-web passes through; no module needed there.
 export function FadingScrollView({ style, fadeHeight = SCROLL_FADE_HEIGHT, onScroll, onLayout, onContentSizeChange, scrollEventThrottle = 16, children, ...rest }: FadingScrollViewProps) {
   const MaskedView = useMaskedViewModule()
   // Sizes live in a ref and only the yes/no answers are state, so scrolling re-renders nothing until a
@@ -50,6 +54,7 @@ export function FadingScrollView({ style, fadeHeight = SCROLL_FADE_HEIGHT, onScr
   const scroll = (
     <ScrollView
       {...rest}
+      {...(Platform.OS === 'android' && { fadingEdgeLength: { start: edges.above ? fadeHeight : 0, end: edges.below ? fadeHeight : 0 } })}
       style={styles.fill}
       scrollEventThrottle={scrollEventThrottle}
       onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -73,7 +78,7 @@ export function FadingScrollView({ style, fadeHeight = SCROLL_FADE_HEIGHT, onScr
   )
 
   if (Platform.OS === 'web') return <View style={[styles.box, style, (edges.above || edges.below) && webFadeStyle(fadeHeight, edges)]}>{scroll}</View>
-  if (!MaskedView) return <View style={[styles.box, style]}>{scroll}</View>
+  if (Platform.OS === 'android' || !MaskedView) return <View style={[styles.box, style]}>{scroll}</View>
 
   return (
     <MaskedView

@@ -127,6 +127,28 @@ describe('FadingScrollView', () => {
     expect(fakeMaskedView).not.toHaveBeenCalled()
   })
 
+  // Its mask was drawn in full, solid black, as a screen left on Android (AtlasTastic, 2026-12-29).
+  it("on Android, uses the ScrollView's own fading edges and never a mask", () => {
+    mockPlatform.OS = 'android'
+    render(
+      <Provider maskedView={maskedView}>
+        <FadingScrollView fadeHeight={30}>rows</FadingScrollView>
+      </Provider>
+    )
+
+    layout(400)
+    contentSize(400)
+    expect(scrollProps().fadingEdgeLength).toEqual({ start: 0, end: 0 })
+
+    contentSize(700)
+    expect(scrollProps().fadingEdgeLength).toEqual({ start: 0, end: 30 })
+    scrollTo(120)
+    expect(scrollProps().fadingEdgeLength).toEqual({ start: 30, end: 30 })
+    scrollTo(300)
+    expect(scrollProps().fadingEdgeLength).toEqual({ start: 30, end: 0 })
+    expect(fakeMaskedView).not.toHaveBeenCalled()
+  })
+
   it("on web, where react-native-masked-view doesn't mask, puts a CSS mask on the outer box instead", () => {
     mockPlatform.OS = 'web'
     const contentSized = { flexGrow: 0 }
