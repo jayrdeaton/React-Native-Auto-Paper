@@ -6,7 +6,10 @@ import { useMaskedViewModule } from '../ThemeProvider'
 // Minimal local shape of @react-native-masked-view/masked-view's default export, the same way
 // ExpoBlurModule stands in for expo-blur: the optional peer's real types are never imported, so a
 // consumer that never installed it doesn't need them. <Provider maskedView={MaskedView}> hands it in.
-export type MaskedViewModule = ComponentType<{ children?: ReactNode; maskElement: ReactElement; style?: StyleProp<ViewStyle> }>
+type MaskedViewComponent = ComponentType<{ children?: ReactNode; maskElement: ReactElement; style?: StyleProp<ViewStyle> }>
+// Any class is taken too: under React Native's strict types, masked-view 0.3.2's own declaration loses everything it
+// inherits from Component (no props, no render), so its MaskedView matches no component type.
+export type MaskedViewModule = MaskedViewComponent | (abstract new (...args: never[]) => object)
 
 // How far in from each edge a FadingScrollView's content fades out while there is more past that edge.
 export const SCROLL_FADE_HEIGHT = 24
@@ -39,7 +42,7 @@ export type FadingScrollViewProps = Omit<ScrollViewProps, 'style'> & {
 // Web: react-native-masked-view's web build renders only the mask element (it doesn't mask), so the outer box
 // gets a CSS mask-image instead, which react-native-web passes through; no module needed there.
 export function FadingScrollView({ style, fadeHeight = SCROLL_FADE_HEIGHT, onScroll, onLayout, onContentSizeChange, scrollEventThrottle = 16, children, ...rest }: FadingScrollViewProps) {
-  const MaskedView = useMaskedViewModule()
+  const MaskedView = useMaskedViewModule() as MaskedViewComponent | undefined
   // Sizes live in a ref and only the yes/no answers are state, so scrolling re-renders nothing until a
   // fade has to appear or go.
   const sizes = useRef({ viewport: 0, content: 0, offset: 0 })
