@@ -4,7 +4,6 @@ import { configureFonts, Portal, Provider as PaperProvider } from 'react-native-
 
 import type { ExpoBlurModule } from './components/BlurView'
 import type { ReanimatedModule } from './components/Dialog'
-import type { MaskedViewModule } from './components/FadingScrollView'
 import type { ExpoNavigationBarModule } from './navigation-bar'
 import { type PaperDefaults, PaperDefaultsContext } from './PaperDefaultsContext'
 import { type ThemeSettings, themeSettingsProvider, useThemeSettingsInternal } from './ThemeSettingsContext'
@@ -26,9 +25,6 @@ export const useBlurModule = () => useContext(BlurModuleContext)
 const ReanimatedModuleContext = createContext<ReanimatedModule | undefined>(undefined)
 export const useReanimatedModule = () => useContext(ReanimatedModuleContext)
 
-const MaskedViewModuleContext = createContext<MaskedViewModule | undefined>(undefined)
-export const useMaskedViewModule = () => useContext(MaskedViewModuleContext)
-
 // The Provider's `paletteTone`, for AutoPalettePicker to preview swatches the way the theme will draw them.
 const PaletteToneContext = createContext<PaletteTone | undefined>(undefined)
 export const usePaletteTone = () => useContext(PaletteToneContext)
@@ -49,8 +45,6 @@ export type ProviderProps = {
    * to keep each platform's system font (MD3's own default). */
   fontFamily?: string
   initialValue?: Partial<ThemeSettings>
-  /** Injects @react-native-masked-view/masked-view so `<FadingScrollView>` can fade its content out above a pinned footer on iOS. Pass `import MaskedView from '@react-native-masked-view/masked-view'`; omit to have it scroll without the fade there (Android and web never need it). */
-  maskedView?: MaskedViewModule
   /** Injects expo-navigation-bar so the Android nav bar icon style auto-syncs with the theme. Pass `import * as ExpoNavigationBar from 'expo-navigation-bar'`; omit (and don't pass onNavBarChange) to skip nav bar syncing entirely. */
   navigationBar?: ExpoNavigationBarModule
   onChange?: (settings: ThemeSettings) => void
@@ -89,10 +83,10 @@ export type ProviderProps = {
 // wrapper for the settings half; ThemeProviderBody (an actual descendant, reached via
 // useThemeSettingsInternal()) does all the theme-computation/gating work the single combined
 // component used to do directly.
-export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, maskedView, navigationBar, onChange, onNavBarChange, onReady, paletteTone, reanimated, statusBar, statusBarProps, style, surfaces }: ProviderProps) {
+export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, navigationBar, onChange, onNavBarChange, onReady, paletteTone, reanimated, statusBar, statusBarProps, style, surfaces }: ProviderProps) {
   return (
     <ThemeSettingsProvider initialValue={initialValue} onChange={onChange}>
-      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} maskedView={maskedView} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style} surfaces={surfaces}>
+      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style} surfaces={surfaces}>
         {children}
       </ThemeProviderBody>
     </ThemeSettingsProvider>
@@ -103,7 +97,7 @@ const ThemeSettingsProvider = themeSettingsProvider
 
 type ThemeProviderBodyProps = Omit<ProviderProps, 'initialValue' | 'onChange'>
 
-function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, maskedView, navigationBar, onNavBarChange, onReady, paletteTone, reanimated, statusBar = true, statusBarProps, style, surfaces }: ThemeProviderBodyProps) {
+function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, navigationBar, onNavBarChange, onReady, paletteTone, reanimated, statusBar = true, statusBarProps, style, surfaces }: ThemeProviderBodyProps) {
   const { settings } = useThemeSettingsInternal()
 
   const computedTheme = useComputedTheme(settings.appearance, settings.color, settings.harmony, paletteTone, surfaces)
@@ -136,21 +130,19 @@ function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, maskedVie
           <NavBarContext.Provider value={{ navigationBar, onNavBarChange }}>
             <BlurModuleContext.Provider value={expoBlur}>
               <ReanimatedModuleContext.Provider value={reanimated}>
-                <MaskedViewModuleContext.Provider value={maskedView}>
-                  <PaletteToneContext.Provider value={paletteTone}>
-                    {/* PaperProvider's own PortalHost sits above every context provided here, and Paper's
+                <PaletteToneContext.Provider value={paletteTone}>
+                  {/* PaperProvider's own PortalHost sits above every context provided here, and Paper's
                   Portal only carries its theme and settings across, so anything rendered through a
                   Portal (this package's Dialog, Paper's Menu and Tooltip, or anything an app wraps
-                  in <Portal> itself) would otherwise lose expoBlur, reanimated, maskedView, paletteTone, defaults, statusBar and the nav
+                  in <Portal> itself) would otherwise lose expoBlur, reanimated, paletteTone, defaults, statusBar and the nav
                   bar hooks: Dialog/Menu's blur silently fell back to solid. This nested host is the
                   nearest one for every Portal under Provider, so their content mounts inside all of
                   these contexts instead. It wraps the styled View, not the other way round, so
                   portals still cover the full area regardless of `style`. */}
-                    <Portal.Host>
-                      <View style={[styles.flex, { backgroundColor: theme.colors.background }, style]}>{children}</View>
-                    </Portal.Host>
-                  </PaletteToneContext.Provider>
-                </MaskedViewModuleContext.Provider>
+                  <Portal.Host>
+                    <View style={[styles.flex, { backgroundColor: theme.colors.background }, style]}>{children}</View>
+                  </Portal.Host>
+                </PaletteToneContext.Provider>
               </ReanimatedModuleContext.Provider>
             </BlurModuleContext.Provider>
           </NavBarContext.Provider>
