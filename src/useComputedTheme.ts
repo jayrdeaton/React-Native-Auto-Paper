@@ -6,6 +6,7 @@ import { getBlendedColor } from './utils/getBlendedColor'
 import type { PaletteTone } from './utils/getChalkboardColor'
 import { getColorRoles } from './utils/getColorRoles'
 import { getHex } from './utils/getHex'
+import { PAGE_COLORS } from './utils/getReadableColor'
 import { getRgb } from './utils/getRgb'
 import { type ColorHarmony, getTriadicPalette, type TriadicPalette } from './utils/getTriadicPalette'
 
@@ -155,7 +156,7 @@ export function useComputedTheme(appearance: ThemeAppearance, color: string | Tr
     const blended = getBlendedColor(palette.primary, palette.secondary, 0.5)
     const tintSurface = (alpha: number) => getBlendedColor(blended, surface, alpha)
 
-    _theme.colors.background = base.dark ? '#0F0F0F' : '#F0F0F0'
+    _theme.colors.background = base.dark ? PAGE_COLORS.dark : PAGE_COLORS.light
     _theme.colors.surface = surface
     _theme.colors.surfaceVariant = tintSurface(0.2)
     _theme.colors.outline = getBlendedColor(palette.primary, base.colors.outline, 0.45)

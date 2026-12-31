@@ -286,14 +286,35 @@ export default function App() {
 | `navigationBar` | `ExpoNavigationBarModule` | Injects `expo-navigation-bar` (`import * as ExpoNavigationBar from 'expo-navigation-bar'`) so the Android nav bar icon style auto-syncs with the theme while a `BottomNavigation` is mounted. Omit (and don't pass `onNavBarChange`) to skip nav bar syncing entirely. |
 | `onNavBarChange` | `(color: string, dark: boolean) => void` | Overrides the built-in nav bar sync: called on Android when the theme changes while a `BottomNavigation` is mounted, instead of the automatic `navigationBar`-driven icon-style sync |
 | `onReady` | `() => void` | Called once when the theme first resolves |
-| `paletteTone` | `PaletteTone` | Maps each palette color (primary, secondary and tertiary, after the harmony rotation) to the color the theme uses, given the resolved appearance: `(color, dark) => string`. Everything else (roles, containers, outline, surfaces) derives from the toned palette, the stored seed stays the player's raw pick, and `AutoPalettePicker` previews its swatches through the same tone. Signal colors (success, warning, danger, error) are never toned. Must be referentially stable (a module-level function). `getChalkboardColor` is one (marker in light mode, chalk in dark). Omit for the untoned palette. |
+| `paletteTone` | `PaletteTone` | Maps each palette color (primary, secondary and tertiary, after the harmony rotation) to the color the theme uses, given the resolved appearance: `(color, dark) => string`. Everything else (roles, containers, outline, surfaces) derives from the toned palette, the stored seed stays the player's raw pick, and `AutoPalettePicker` previews its swatches through the same tone. Signal colors (success, warning, danger, error) are never toned. Must be referentially stable (a module-level function). `getChalkboardColor` is one (marker in light mode, chalk in dark), and `readableTone` (0.21.0+) another: a pick too pale to read as text comes darker in light mode, and one too deep comes lighter in dark mode. Omit for the untoned palette. |
+| `pressables` | `Pressables` | (0.21.0+) The controls this package draws its presses with, in place of Paper's and React Native's: any of `Button`, `Chip`, `FAB`, `IconButton`, `SegmentedButtons`, `TouchableOpacity` and `TouchableRipple`. Pass `@rific/feedback-press`'s so the pickers and buttons here click and buzz like the rest of the app, see [Press feedback](#press-feedback). Must be referentially stable (a module-level constant). |
 | `reanimated` | `ReanimatedModule` | Injects `react-native-reanimated` (for example `import Reanimated from 'react-native-reanimated'`) so `<Dialog animatedStyle={...}>` can animate its card on the UI thread. Omit to keep `animatedStyle` as a no-op. |
 | `statusBar` | `boolean` | Renders React Native's `StatusBar`, styled from the theme (here and in `Appbar.Header`). Default `true`. Pass `false` when the app sets the status bar per screen instead (react-native-screens' `statusBarStyle`/`statusBarHidden` screen options, which need `UIViewControllerBasedStatusBarAppearance` on): there a React Native `StatusBar` logs an error. An app linked against the iOS 27 SDK can't set the status bar app-wide at all, which is the only way that component works on iOS, so per-screen options are the way to style it there. |
 | `statusBarProps` | `StatusBarProps` | Spread over the auto-derived `StatusBar` defaults (ignored when `statusBar` is `false`) |
 | `style` | `StyleProp<ViewStyle>` | Applied to the wrapper `View` |
 | `surfaces` | `Surfaces` | (0.19.0+) The app's own surface colors in place of Material's near white and near black: `{ light?: SurfaceColors, dark?: SurfaceColors }`, each a `surface` (every card, dialog, sheet and menu), an `onSurface` (its text and icons) and an `onSurfaceVariant` (the quieter ones). The containers, `surfaceVariant`, elevation levels, `outlineVariant` and the disabled pair are derived from them; `background` isn't. The text colors are used as given, so check they read on their surface with `getContrastRatio`. Must be referentially stable (a module-level constant). Either appearance can be left out to keep Material's. See "Your own surfaces". |
 
-`Provider` also renders its own `Portal.Host`, nested inside everything it injects, so anything rendered through `react-native-paper`'s `Portal` (this package's `Dialog`, Paper's `Menu` and `Tooltip`, or a `Modal`/`Snackbar`/anything else you wrap in `<Portal>` yourself) still sees `expoBlur`, `reanimated` and `defaults`. Paper's own host sits above all of those and its `Portal` only carries the theme across, so without this a portaled `Dialog` or `Menu` would silently render its solid fallback. Contexts your app provides *inside* `Provider` (a toast provider, say) are a separate matter: portal content can't see them unless you render another `<Portal.Host>` below them.
+#### Press feedback
+
+Every press this package draws goes through Paper or React Native, so on its own it gives no sound or haptic. Hand `Provider` a set of controls that do, and `Button`, `Chip`, `FAB`, `IconButton`, and the triggers, swatches and segments of `ColorPicker`, `PalettePicker`, `HarmonyPicker` and `AppearancePicker` are drawn with them. The names are [`@rific/feedback-press`](https://www.npmjs.com/package/@rific/feedback-press)'s:
+
+```tsx
+import { Provider } from '@rific/auto-paper'
+import { Button, Chip, FAB, FeedbackPressProvider, IconButton, SegmentedButtons, TouchableOpacity, TouchableRipple } from '@rific/feedback-press'
+
+const pressables = { Button, Chip, FAB, IconButton, SegmentedButtons, TouchableOpacity, TouchableRipple }
+
+<FeedbackPressProvider paper={RNPaper}>
+  <Provider pressables={pressables}>{children}</Provider>
+</FeedbackPressProvider>
+```
+
+- **Keep `FeedbackPressProvider` above `Provider`.** A dialog's content renders in `Provider`'s own portal, so a context mounted below it isn't seen there.
+- **Leave any out** and that one stays Paper's or React Native's.
+- **Don't build one from this package's own `Button`** (or `Chip`, `FAB`, `IconButton`): it would draw itself forever. Paper's are what feedback-press should draw with.
+- **A backdrop that only closes a dialog stays silent.** `Appbar.Action`, `Appbar.BackAction` and `Menu.Item` are Paper's own, passed through: use feedback-press's `AppbarAction` and `AppbarBackAction`, or wrap `Menu.Item` in its `withFeedback`.
+
+`Provider` also renders its own `Portal.Host`, nested inside everything it injects, so anything rendered through `react-native-paper`'s `Portal` (this package's `Dialog`, Paper's `Menu` and `Tooltip`, or a `Modal`/`Snackbar`/anything else you wrap in `<Portal>` yourself) still sees `expoBlur`, `reanimated`, `pressables` and `defaults`. Paper's own host sits above all of those and its `Portal` only carries the theme across, so without this a portaled `Dialog` or `Menu` would silently render its solid fallback. Contexts your app provides *inside* `Provider` (a toast provider, say) are a separate matter: portal content can't see them unless you render another `<Portal.Host>` below them.
 
 #### Your own surfaces
 
@@ -418,7 +439,7 @@ function SettingsScreen() {
 | `onChange` | `(appearance: ThemeAppearance) => void` | Called when a segment is tapped |
 | `showLabels` | `boolean` | Set `false` for icon-only segments, useful in tight layouts where "System" would truncate. `accessibilityLabel` is always set regardless, so screen readers still announce the full word. Defaults to `true` |
 | `icons` | `AppearanceIcons` | Per-value icon overrides: pass just the ones you want to change (e.g. `{ system: 'theme-light-dark' }`), merged over the defaults (`monitor` / `white-balance-sunny` / `weather-night`) |
-| `segmentedButtons` | `ComponentType<AppearanceSegmentsProps>` | Draws the segments in place of `react-native-paper`'s `SegmentedButtons`, e.g. `@rific/feedback-press`'s, so a tap plays the app's press sound and haptic like its other buttons. It gets `value`, `onValueChange` (typed to take a multi-select array too, which the picker ignores), `buttons` and `theme` (`{ roundness: 3.8 }`, see below). Defaults to Paper's |
+| `segmentedButtons` | `ComponentType<AppearanceSegmentsProps>` | Draws the segments in place of `react-native-paper`'s `SegmentedButtons`, e.g. `@rific/feedback-press`'s, so a tap plays the app's press sound and haptic like its other buttons. Not needed when `Provider` has a [`pressables`](#press-feedback) with one, which this wins over. It gets `value`, `onValueChange` (typed to take a multi-select array too, which the picker ignores), `buttons` and `theme` (`{ roundness: 3.8 }`, see below) |
 
 Paper rounds the end segments at 5 x the theme's `roundness`, 20pt by default, and at that size iOS smears a thin line across the last one. The picker passes its control a `theme` of `{ roundness: 3.8 }` in place of your theme's own `roundness`: 19pt corners, which draw clean and still look fully round. If you draw the segments yourself with Paper's `SegmentedButtons`, pass `theme` on to it, or give it one of your own. `HarmonyPicker` is rounded the same.
 
@@ -556,11 +577,12 @@ function SettingsDialog({ visible }: { visible: boolean }) {
 
 | Prop | Type | Description |
 |---|---|---|
+| `animation` | `'fade' \| 'slide'` | (0.21.0+) How it opens and closes. `'fade'` is the default. `'slide'` brings it up from the bottom of the window and back down, with the backdrop fading behind it, for a dialog that fills the window. Pick one per dialog: changing it while it's open remounts what's in it |
 | `blur` | `boolean` | Overrides the ambient blur setting for this component's dialog |
 | `animatedStyle` | `unknown` | Applied to the card's outer wrapper when a reanimated module has been injected; otherwise ignored |
 | ...all `DialogProps` | | All props from `react-native-paper`'s `Dialog` are supported |
 
-`DialogProps` is exported from `@rific/auto-paper` and extends `react-native-paper`'s `DialogProps` with the `blur` and `animatedStyle` fields. Use `PaperDialogProps` if you need the base paper type.
+`DialogProps` is exported from `@rific/auto-paper` and extends `react-native-paper`'s `DialogProps` with the `animation`, `blur` and `animatedStyle` fields. Use `PaperDialogProps` if you need the base paper type.
 
 ### `IconButton`
 
@@ -602,7 +624,7 @@ function SettingsScreen() {
 | `onChange` | `(color: string) => void` | Called with the seed color when a swatch is tapped |
 | `colors` | `SeedColor[]` | Swatches to offer, each `{ label, value }`. Defaults to `defaultColors` (20). Map over `defaultColors` to swap in an app's own default color, so it can be picked again |
 | `size` | `number` | The trigger's diameter. Defaults to `48`. `40` matches `AppearancePicker`'s height, to share a row with it. Below 44 the trigger still takes taps out to 44pt |
-| `accessibilityLabel` | `string` | What a screen reader calls the trigger. Defaults to `'Color'`. Each swatch is read by its own `label`, and the selected one as selected |
+| `accessibilityLabel` | `string` | What a screen reader calls the trigger, and (0.21.0+) the set of swatches it opens. Defaults to `'Color'`. Each swatch is a radio read by its own `label`, the selected one checked |
 | `blur` | `boolean` | Overrides the ambient blur setting for this component's dialog |
 
 ### `PalettePicker`
@@ -626,11 +648,12 @@ function SettingsScreen() {
 | `onHarmonyChange` | `(harmony: ColorHarmony) => void` | Opt-in: passing this renders the `HarmonyPicker` row inside the dialog. Gated on the callback itself rather than a separate boolean, so there's no way to pass one without the other |
 | `weights` | `PaletteWeights` | Relative size of each wedge: `{ primary, secondary, tertiary }`. Defaults to `{ primary: 2, secondary: 1, tertiary: 1 }` (primary half the pie, secondary/tertiary a quarter each). Values are normalized, so any positive ratio works; keep each share at or under half the total so its wedge stays a single slice |
 | `colors` | `SeedColor[]` | Seed color swatches to offer. Defaults to the same set as `ColorPicker` |
+| `accessibilityLabel` | `string` | (0.21.0+) What a screen reader calls the trigger, and the set of swatches it opens. Defaults to `'Palette'`. Each swatch is a radio read by its own `label`, the selected one checked |
 | `blur` | `boolean` | Overrides the ambient blur setting for this component's dialog |
 
 ### `AutoPalettePicker`
 
-`PalettePicker` wired straight to the `Provider`'s own `ThemeSettings` - both color AND harmony - for the common case where the palette being edited IS the whole app's own theme. Reads/writes `useThemeSettings()` internally (narrowing `ThemeSettings.color`'s `string | TriadicPalette` down to a plain string via `resolveSeedColor`), so it takes none of `value`/`onChange`/`harmony`/`onHarmonyChange`; `weights`/`colors`/`blur` still pass through. Reach for the plain `PalettePicker` instead when it needs to be controlled by something other than the global theme.
+`PalettePicker` wired straight to the `Provider`'s own `ThemeSettings` - both color AND harmony - for the common case where the palette being edited IS the whole app's own theme. Reads/writes `useThemeSettings()` internally (narrowing `ThemeSettings.color`'s `string | TriadicPalette` down to a plain string via `resolveSeedColor`), so it takes none of `value`/`onChange`/`harmony`/`onHarmonyChange`; `weights`/`colors`/`blur`/`accessibilityLabel` still pass through. Reach for the plain `PalettePicker` instead when it needs to be controlled by something other than the global theme.
 
 ```tsx
 import { AutoPalettePicker } from '@rific/auto-paper'
@@ -696,7 +719,7 @@ const appearance = useSelector((state: RootState) => selectThemeAppearance(state
 ### Color utilities
 
 ```ts
-import { getTriadicPalette, getThirdColor, getBlendedColor, getColorRoles, getContrastColor, getContrastRatio, getLuminance, isDarkColor, isGrayColor, getRgb, getHex, getOklch, getOklchHex, getChalkboardColor, createChalkboardTone, getTonalColor, getTintTextColor, resolveSeedColor } from '@rific/auto-paper'
+import { getTriadicPalette, getThirdColor, getBlendedColor, getColorRoles, getContrastColor, getContrastRatio, getLuminance, isDarkColor, isGrayColor, getRgb, getHex, getOklch, getOklchHex, getChalkboardColor, createChalkboardTone, getReadableColor, readableTone, getTonalColor, getTintTextColor, resolveSeedColor } from '@rific/auto-paper'
 import type { ColorHarmony, TriadicPalette } from '@rific/auto-paper'
 
 getTriadicPalette('#6750a4')                          // split-complementary (default)
@@ -725,6 +748,12 @@ getOklchHex({ l: 0.5, c: 0.15, h: 300 })     // → back to hex, losing only as 
 getChalkboardColor('#e53935', false)         // → a deeper marker red (light mode)
 getChalkboardColor('#e53935', true)          // → a pastel chalk red (dark mode)
 const softChalk = createChalkboardTone({ chalk: { minLuminance: 0 } }) // your own tone (marker and chalk options); define it at module level so it stays referentially stable
+
+// (0.21.0+) A theme's colors are its text too (buttons, titles, icons), and not every pick reads as text
+readableTone('#fdd835', false)               // → yellow dark enough to read at 4.5:1 on the light page and its cards
+readableTone('#fdd835', true)                // → '#fdd835' (reads in dark mode as it is)
+getReadableColor('#fdd835', '#ffffff')       // → the same for a background of your own, only as far as 4.5:1 takes
+getReadableColor('#fdd835', '#ffffff', 3)    // → for an icon, which needs only 3:1
 
 resolveSeedColor('#6750a4')                  // → '#6750a4' (already a plain string)
 resolveSeedColor({ primary: '#6750a4', secondary: '#a4916c', tertiary: '#916ca4' }) // → '#6750a4' (a ThemeSettings.color explicit triad narrows to its own primary)

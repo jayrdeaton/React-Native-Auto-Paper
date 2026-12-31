@@ -384,6 +384,66 @@ describe('Dialog', () => {
     })
   })
 
+  describe("animation='slide'", () => {
+    const mockPlatform = Platform as { OS: string }
+    afterEach(() => {
+      mockPlatform.OS = 'ios'
+    })
+
+    const flatten = (style: unknown): Record<string, unknown> => (Array.isArray(style) ? Object.assign({}, ...style.map(flatten)) : (style as Record<string, unknown>) || {})
+    const lastStyle = (mock: jest.Mock, testID: string) => flatten(mock.mock.calls.filter(([props]) => props.testID === testID).at(-1)![0].style)
+    const dialog = (visible: boolean) => (
+      <Dialog animation='slide' visible={visible} onDismiss={jest.fn()}>
+        content
+      </Dialog>
+    )
+    const value = () => (Animated.Value as unknown as jest.Mock).mock.results[0].value
+
+    it.each(['ios', 'android', 'web'])('moves the card up from under the window on %s, fading only the backdrop', (os) => {
+      mockPlatform.OS = os
+      render(dialog(true))
+
+      expect(lastStyle(mockAnimatedView, 'dialog-wrapper').transform).toEqual([{ translateY: { __interpolate: { inputRange: [0, 1], outputRange: [874, 0] } } }])
+      expect(lastStyle(mockPressable, 'dialog-backdrop').opacity).toBe(value())
+      expect(lastStyle(mockAnimatedView, 'dialog')).toMatchObject({ overflow: 'hidden' })
+      expect(lastStyle(mockAnimatedView, 'dialog').opacity).toBeUndefined()
+      expect(lastStyle(mockView, 'dialog-surface').opacity).toBeUndefined()
+    })
+
+    it('slides in even when it mounts already visible, where a fade starts open', () => {
+      render(dialog(true))
+      expect(value().__value).toBe(0)
+      ;(Animated.Value as unknown as jest.Mock).mockClear()
+
+      render(
+        <Dialog visible onDismiss={jest.fn()}>
+          content
+        </Dialog>
+      )
+      expect(value().__value).toBe(1)
+    })
+
+    it('stays mounted until it has slid back out, a little quicker than it came in', () => {
+      const { rerender } = render(dialog(true))
+      expect(mockAnimatedTiming.mock.calls.at(-1)![1]).toMatchObject({ duration: 320, toValue: 1 })
+
+      const start = jest.fn()
+      mockAnimatedTiming.mockReturnValueOnce({ start })
+      rerender(dialog(false))
+      expect(mockAnimatedTiming.mock.calls.at(-1)![1]).toMatchObject({ duration: 260, toValue: 0 })
+      expect(screen.getByText('content')).toBeTruthy()
+
+      act(() => start.mock.calls[0][0]({ finished: true }))
+      expect(screen.queryByText('content')).toBeNull()
+    })
+
+    it('takes no time under Reduce Motion, which Paper reports as a scale of 0', () => {
+      mockUseTheme.mockReturnValue({ ...MD3LightTheme, animation: { scale: 0 } } as any)
+      render(dialog(true))
+      expect(mockAnimatedTiming.mock.calls.at(-1)![1]).toMatchObject({ duration: 0, toValue: 1 })
+    })
+  })
+
   // The player's settings sheet is itself a Dialog with a Blur toggle in it, so flipping settings.blur
   // while a Dialog is open must not remount its content (scroll offset, focus, ripples, local state).
   describe('blur toggle while open', () => {

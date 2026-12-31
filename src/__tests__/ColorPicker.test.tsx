@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react'
-import { TouchableOpacity } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 import { Icon, MD3LightTheme, TouchableRipple, useTheme } from 'react-native-paper'
 
 import { ColorPicker, defaultColors } from '../components/ColorPicker'
@@ -17,6 +17,7 @@ jest.mock('../components/Dialog', () => {
 
 const mockTouchableRipple = TouchableRipple as jest.MockedFunction<typeof TouchableRipple>
 const mockTouchableOpacity = TouchableOpacity as jest.MockedFunction<typeof TouchableOpacity>
+const mockView = View as unknown as jest.Mock
 const mockIcon = Icon as jest.MockedFunction<typeof Icon>
 const mockUseTheme = useTheme as jest.MockedFunction<typeof useTheme>
 
@@ -98,14 +99,28 @@ describe('ColorPicker', () => {
     expect(second.accessibilityLabel).toBe('Accent Color')
   })
 
-  it('names each swatch by its label and marks the selected one', () => {
+  it('reads the swatches as one set of radios by name, only the selected one checked', () => {
     const selected = defaultColors[3]
     render(<ColorPicker value={selected.value} onChange={jest.fn()} />)
     openDialog()
 
-    const swatches = mockTouchableOpacity.mock.calls.map(([props]) => props as { accessibilityLabel?: string; accessibilityState?: { selected?: boolean } })
+    // aria-checked rather than accessibilityState: react-native-web drops the state, and React Native reads both.
+    const swatches = mockTouchableOpacity.mock.calls.map(([props]) => props as { accessibilityLabel?: string; accessibilityRole?: string; 'aria-checked'?: boolean })
     expect(swatches.map(({ accessibilityLabel }) => accessibilityLabel)).toEqual(defaultColors.map(({ label }) => label))
-    expect(swatches.filter(({ accessibilityState }) => accessibilityState?.selected).map(({ accessibilityLabel }) => accessibilityLabel)).toEqual([selected.label])
+    expect(swatches.every(({ accessibilityRole }) => accessibilityRole === 'radio')).toBe(true)
+    expect(swatches.map((swatch) => swatch['aria-checked'])).toEqual(defaultColors.map(({ value }) => value === selected.value))
+  })
+
+  it("names the set after the trigger's label", () => {
+    const groups = () => mockView.mock.calls.map(([props]) => props as { accessibilityLabel?: string; accessibilityRole?: string }).filter(({ accessibilityRole }) => accessibilityRole === 'radiogroup')
+    render(<ColorPicker value='#ffffff' onChange={jest.fn()} />)
+    openDialog()
+    expect(groups().map(({ accessibilityLabel }) => accessibilityLabel)).toEqual(['Color'])
+
+    jest.clearAllMocks()
+    render(<ColorPicker accessibilityLabel='Accent Color' value='#ffffff' onChange={jest.fn()} />)
+    openDialog()
+    expect(groups().map(({ accessibilityLabel }) => accessibilityLabel)).toEqual(['Accent Color'])
   })
 
   it('never leaves a swatch edgeless: every ring has a positive borderWidth', () => {

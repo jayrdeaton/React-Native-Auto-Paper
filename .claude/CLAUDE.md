@@ -13,7 +13,7 @@ Part of the `@rific` package ecosystem. Published at https://www.npmjs.com/packa
 ```bash
 npm run build       # tsup, outputs CJS + ESM + types to dist/
 npm run check       # TypeScript type check (tsc --noEmit)
-npm test            # Jest (482 tests)
+npm test            # Jest (492 tests)
 npm run test:watch  # Jest in watch mode
 npm run build       # Full build via tsup
 ```
@@ -40,9 +40,11 @@ src/
   useComputedTheme.ts       - core hook: appearance resolution, triadic palette, elevation
   useTheme.ts               - useAutoPaperTheme(): typed wrapper around react-native-paper's own useTheme(), extended with AutoPaperTheme's extra color roles (success/warning etc)
   useSwatchGrid.ts          - SWATCH_GRID_COLUMNS/SWATCH_GRID_GAP constants for the picker components' fixed-column swatch grid layout
+  pressRadioOnSpace.ts      - props for a radiogroup so Space presses its radios on the web (see Design Notes)
   useThemeBridgeProps.ts    - useThemeBridgeProps(): reshapes a consuming app's own Redux-sourced theme state/callbacks into the exact initialValue/onChange/onReady subset of ProviderProps, memoized (see Design Notes)
   BlurContext.tsx           - useBlur hook: resolves effective blur setting from context/override
   PaperDefaultsContext.tsx  - PaperDefaults type + usePaperDefaults hook for component prop defaults
+  PressablesContext.tsx     - Pressables type, and usePressables(): the injected controls, or Paper's and React Native's
   navigation-bar.ts         - optional expo-navigation-bar require + setNavigationBarStyle helper
   components/
     Appbar.tsx              - wraps Appbar.Header; syncs StatusBar to theme surface color
@@ -54,7 +56,7 @@ src/
     Button.tsx              - thin wrapper applying PaperDefaults
     Chip.tsx                - adds `variant` prop for theme-derived container colors
     ColorPicker.tsx         - seed color swatch picker
-    Dialog.tsx              - wraps Paper Dialog with blur-aware surface
+    Dialog.tsx              - wraps Paper Dialog with blur-aware surface; fades, or slides up from the bottom
     FAB.tsx                 - thin wrapper applying PaperDefaults
     HarmonyPicker.tsx       - picker for the six ColorHarmony modes
     IconButton.tsx          - adds `variant` prop for theme-derived container/icon colors
@@ -71,6 +73,7 @@ src/
     getContrastRatio.ts     - WCAG 2 relative luminance (getLuminance) and contrast ratio (getContrastRatio)
     getOklch.ts             - OKLCH from any color (getOklch) and back to hex with chroma-only gamut mapping (getOklchHex)
     getChalkboardColor.ts   - PaletteTone type, createChalkboardTone (marker in light mode, chalk in dark; hue fixed) and getChalkboardColor (its defaults)
+    getReadableColor.ts     - getReadableColor (a color, or its nearest shade that reads as text on a background) and readableTone, the PaletteTone made from it
     getSwatchContrast.ts    - getContrastColor (checkmark/icon color) + getSwatchRing (outline styling, normal vs selected) for a color swatch
     getTonalColor.ts        - clamps a color's lightness to a target, preserving hue/saturation
     getTintTextColor.ts     - contrast-safe text color for content on a BlurView tint
@@ -86,6 +89,7 @@ src/
 
 - `Provider` (exported as `ThemeProvider`/`AutoPaperProvider` in docs): wraps `PaperProvider`, accepts `initialValue`, `defaults`, `onChange`, `onNavBarChange`, `onReady`, `statusBar`, `statusBarProps`, `style`. `statusBar={false}` (2026-10-15) renders no React Native `StatusBar`, in `Provider` or in `Appbar.Header` (read through `useStatusBarEnabled()`, a context inside the nested `Portal.Host` so portals see it too), for an app that sets the status bar per screen: @tastic/core 0.14's `useRotationAwareStatusBar` plus its config plugin's `UIViewControllerBasedStatusBarAppearance: true`, under which every `StatusBar` logs an `RCTLogError`. It exists because an app linked against the iOS 27 SDK can't set the status bar through `UIApplication` (UIKit's header: setting it "does nothing if ... linked against SDK versions 27.0 or later"), which is all React Native's `StatusBar` does on iOS, so this package's own `StatusBar` is a no-op in an Xcode 27 build anyway. Pinned by `Provider.test.tsx`'s `statusBar` block.
 - `paletteTone` / `usePaletteTone()` / `PaletteTone` (released in 0.14.0): an opt-in `(color, dark) => string` on `Provider` that tones each palette color after the harmony rotation, before any role is derived from it (`useComputedTheme`'s fourth argument); toning the seed first would give secondary and tertiary colors the pickers never showed, since a lightness tone doesn't commute with a hue rotation. The stored seed stays raw, signal colors never pass through it, and `AutoPalettePicker` previews its swatches through it (`PalettePicker`'s `previewColor`, display only; its rings and check marks contrast with the drawn color). It must be referentially stable: it's an effect dependency. Unset, nothing changes.
+- `pressables` / `Pressables` (for 0.21.0): the controls the package draws its presses with, injected through `Provider` and read with the internal `usePressables()` (`src/PressablesContext.tsx`). **Never import a pressable from Paper or React Native in a component here: take it from `usePressables()`**, or an app's press sound and haptic skip it. `Dialog`'s backdrop is the exception, silent by the fleet's rule (ESLint-Config's README)
 - `useReanimatedModule()`: resolves the injected `reanimated` module (or `undefined`); `Dialog`'s `animatedStyle` prop only animates on the UI thread when this is present, otherwise it's ignored
 - `FadingScrollView` moved to `@rific/scroll-view/fading` on 2026-12-30, with `maskedView` and its hook. Don't bring it back here.
 - `useComputedTheme(appearance, color, harmony?)`: `color` is a seed string (expanded via `harmony`) or an explicit `{ primary, secondary, tertiary }` triad (harmony ignored); returns `MD3Theme | null`
@@ -97,11 +101,19 @@ src/
 - Wrapper components: `Appbar`, `AppearancePicker`, `AutoAppearancePicker`, `AutoPalettePicker`, `BlurView`, `BottomNavigation`, `Button`, `Chip`, `ColorPicker`, `Dialog`, `FAB`, `HarmonyPicker`, `IconButton`, `Menu`, `PalettePicker`, `TextInput`
 - `themeReducer` / `themeActions` / `createThemeReducer` / selectors / `ThemeState`: optional Redux integration
 - `getColorRoles(base, surface, containerAlpha?)` / `ColorRoles` type: MD3 color/onColor/container/onContainer role quadruple. `onColor` stays light while light text reads on the color at 2.5:1 and turns dark below that (since 0.13.4; it used to follow `isDarkColor`, which gave light-ish colors like light green, cyan, amber and light blue near-white text at about 2:1)
-- Color utils: `getTriadicPalette`, `getThirdColor`, `getBlendedColor`, `getTonalColor`, `getTintTextColor`, `getContrastColor`, `getContrastRatio`, `getLuminance`, `isDarkColor`, `isGrayColor`, `getRgb`, `getHex`, `getOklch`, `getOklchHex`, `getChalkboardColor`, `createChalkboardTone`
+- Color utils: `getTriadicPalette`, `getThirdColor`, `getBlendedColor`, `getTonalColor`, `getTintTextColor`, `getContrastColor`, `getContrastRatio`, `getLuminance`, `isDarkColor`, `isGrayColor`, `getRgb`, `getHex`, `getOklch`, `getOklchHex`, `getChalkboardColor`, `createChalkboardTone`, `getReadableColor`, `readableTone`
 
 ## Design Notes
 
-**2026-11-11 - `ColorPicker`'s `size` and accessibility labels (released in 0.15.0).** Found in SlingScan, whose Settings put the swatch on one row with an icon-only `AppearancePicker`: the trigger was fixed at 48pt against the segments' 40, so it stood taller. `size` sets the trigger's diameter (default 48, so nothing changes unasked), scaling the palette icon with it (20 at 48, 17 at 40), and below 44 a `hitSlop` keeps the touch area at 44pt. The trigger also had no accessibility label, so VoiceOver read an unnamed button: it now has `accessibilityRole='button'` and `accessibilityLabel` (default `'Color'`), and each swatch is read by its `SeedColor` label with `accessibilityState.selected` on the current one. `PalettePicker`'s trigger is still fixed at 48 and unlabeled.
+**2026-12-31 - `Provider`'s `pressables` (for 0.21.0).** Jay: "every pressable everywhere should be from feedback press". The color, palette and harmony pickers were silent in every app, and so was scroll-view's jump-to-top chip, which draws this package's `Chip`. feedback-press can't be a dependency here (it's optional everywhere else too), so the app hands its wrappers over, by feedback-press's own names, once. A set rather than one `pressable` like toaster's, since these are Paper's controls, not plain pressables. `AppearancePicker`'s own `segmentedButtons` still wins.
+
+**2026-12-31 - `readableTone` and `getReadableColor` (for 0.21.0).** A ready-made `paletteTone` for a theme whose colors are also its text: yellow was 1.4:1 on a light card, and Material's purple 2.7:1 on a dark one. AtlasTastic, How Big? and Family-Globe each had a copy (`textShade`), and both starters were about to be the fourth and fifth. Theirs measure against the white card and leave dark mode alone; this one measures against the page's gray, the harder of the two, and lightens in dark mode as well. A fill has its own label and needs none of it, so an app that uses the tone hands `@rific/dialogs`' `DialogAccentProvider` the color as picked (Jay, 2026-12-24, of a toned button: "a mustard color instead of my selected yellow").
+
+**2026-12-31 - `Dialog`'s `animation='slide'` (for 0.21.0).** Settings is a page that opens over the screen it's on, and Jay asked for it to come up from the bottom rather than fade. Opt-in, and only the card's wrapper moves: the backdrop fades and the card never does, so the web's `backdrop-filter` isn't disturbed. Unlike a fade, a slide starts closed even when the dialog mounts already visible, which is how Settings opens the first time. Reduce Motion needs nothing here: Paper sets `theme.animation.scale` to 0, and both kinds multiply by it.
+
+**2026-12-31 - `ColorPicker`'s and `PalettePicker`'s swatches are radios (for 0.21.0).** `ColorPicker`'s were buttons with only `accessibilityState.selected`, which react-native-web drops, so the web never said which color was picked. Now they're radios with `aria-checked` (React Native reads it too), in a `radiogroup` named by `accessibilityLabel`. react-native-web gives Space only to buttons, so becoming radios would have cost them the key: `pressRadioOnSpace.ts`, spread on the group, hands the focused radio a Return for it. It's on the group because react-native-web's `TouchableOpacity` drops an `onKeyDown` of its own. `@rific/feedback-press`'s `pressOnSpace.ts` is the same fix for its own pressables; neither package depends on the other, so change both together. `PalettePicker` had no name or role on its trigger or its swatches: it now has all of the above, and an `accessibilityLabel` of its own (default `'Palette'`, passed through by `AutoPalettePicker`).
+
+**2026-11-11 - `ColorPicker`'s `size` and accessibility labels (released in 0.15.0).** Found in SlingScan, whose Settings put the swatch on one row with an icon-only `AppearancePicker`: the trigger was fixed at 48pt against the segments' 40, so it stood taller. `size` sets the trigger's diameter (default 48, so nothing changes unasked), scaling the palette icon with it (20 at 48, 17 at 40), and below 44 a `hitSlop` keeps the touch area at 44pt. The trigger also had no accessibility label, so VoiceOver read an unnamed button: it now has `accessibilityRole='button'` and `accessibilityLabel` (default `'Color'`), and each swatch is read by its `SeedColor` label with `accessibilityState.selected` on the current one. `PalettePicker`'s trigger is still fixed at 48 (it got its label in 0.21.0).
 
 **2026-10-15 - `BlurView` no longer remounts its children when `blur` flips (released in 0.12.4).** It used to return `<expoBlur.BlurView>` when blurring and a plain `<View>` otherwise: different element types, so every flip unmounted and remounted the whole subtree. `Dialog` and `Menu` follow the live `settings.blur`, so this went user-visible with @tastic/hud 0.17.0, whose settings sheet (an auto-paper `Dialog`) has its own Blur row: tapping it remounted the sheet, resetting its scroll offset (in Snake held sideways the row jumped out of view), cutting off the ripple, dropping keyboard focus on web and resetting any local state in the app's own section.
 

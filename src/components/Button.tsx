@@ -1,8 +1,10 @@
-import { Button as PaperButton, type ButtonProps } from 'react-native-paper'
+import type { ButtonProps } from 'react-native-paper'
 
 import { usePaperDefaults } from '../PaperDefaultsContext'
+import { usePressables } from '../PressablesContext'
 
 export function Button(props: ButtonProps) {
   const defaults = usePaperDefaults()
-  return <PaperButton {...defaults.Button} {...props} />
+  const pressables = usePressables()
+  return <pressables.Button {...defaults.Button} {...props} />
 }

@@ -1,5 +1,4 @@
-import { SegmentedButtons } from 'react-native-paper'
-
+import { usePressables } from '../PressablesContext'
 import type { ColorHarmony } from '../utils/getTriadicPalette'
 import { SEGMENT_THEME } from './segmentTheme'
 
@@ -42,23 +41,26 @@ type Props = {
   uncheckedContainerColor?: string
 }
 
-export const HarmonyPicker = ({ value, onChange, showLabels = true, checkedColor, uncheckedColor, checkedContainerColor, uncheckedContainerColor }: Props) => (
-  <SegmentedButtons
-    value={value}
-    theme={SEGMENT_THEME}
-    onValueChange={(v) => onChange(v as ColorHarmony)}
-    buttons={HARMONIES.map((h) => {
-      const checked = h.value === value
-      const containerColor = checked ? checkedContainerColor : uncheckedContainerColor
-      return {
-        value: h.value,
-        icon: h.icon,
-        label: showLabels ? h.label : undefined,
-        accessibilityLabel: h.label,
-        checkedColor,
-        uncheckedColor,
-        style: [showLabels ? undefined : { minWidth: COMPACT_MIN_WIDTH }, containerColor ? { backgroundColor: containerColor } : undefined]
-      }
-    })}
-  />
-)
+export const HarmonyPicker = ({ value, onChange, showLabels = true, checkedColor, uncheckedColor, checkedContainerColor, uncheckedContainerColor }: Props) => {
+  const pressables = usePressables()
+  return (
+    <pressables.SegmentedButtons
+      value={value}
+      theme={SEGMENT_THEME}
+      onValueChange={(v) => onChange(v as ColorHarmony)}
+      buttons={HARMONIES.map((h) => {
+        const checked = h.value === value
+        const containerColor = checked ? checkedContainerColor : uncheckedContainerColor
+        return {
+          value: h.value,
+          icon: h.icon,
+          label: showLabels ? h.label : undefined,
+          accessibilityLabel: h.label,
+          checkedColor,
+          uncheckedColor,
+          style: [showLabels ? undefined : { minWidth: COMPACT_MIN_WIDTH }, containerColor ? { backgroundColor: containerColor } : undefined]
+        }
+      })}
+    />
+  )
+}

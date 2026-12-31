@@ -6,6 +6,7 @@ import type { ExpoBlurModule } from './components/BlurView'
 import type { ReanimatedModule } from './components/Dialog'
 import type { ExpoNavigationBarModule } from './navigation-bar'
 import { type PaperDefaults, PaperDefaultsContext } from './PaperDefaultsContext'
+import { type Pressables, PressablesContext } from './PressablesContext'
 import { type ThemeSettings, themeSettingsProvider, useThemeSettingsInternal } from './ThemeSettingsContext'
 import { type Surfaces, useComputedTheme } from './useComputedTheme'
 import type { PaletteTone } from './utils/getChalkboardColor'
@@ -59,6 +60,12 @@ export type ProviderProps = {
    * Signal colors (success, warning, danger, MD3's error) are never toned. Must be referentially stable (a module-level
    * function): the theme recomputes whenever it changes. Omit for the untoned palette. */
   paletteTone?: PaletteTone
+  /** The controls this package draws its presses with (the pickers' triggers, swatches and segments, and `Button`, `Chip`,
+   * `FAB` and `IconButton`), in place of Paper's and React Native's. Pass `@rific/feedback-press`'s, and a tap clicks and
+   * buzzes by the app's Sound and Vibrate settings like its own buttons; `FeedbackPressProvider` must then be above this
+   * one, since a dialog's content renders in this Provider's portal. Any left out stay as they were. Must be referentially
+   * stable (a module-level constant). A backdrop that only closes a dialog stays silent. */
+  pressables?: Pressables
   /** Injects react-native-reanimated so `<Dialog animatedStyle={...}>` (e.g. from `useAnimatedStyle()`) can animate its card on the UI thread. Pass `import Reanimated from 'react-native-reanimated'`; omit to keep Dialog's `animatedStyle` prop a no-op. */
   reanimated?: ReanimatedModule
   /** Renders React Native's `StatusBar`, styled from the theme (here and in `Appbar.Header`). Default true. Pass false
@@ -83,10 +90,10 @@ export type ProviderProps = {
 // wrapper for the settings half; ThemeProviderBody (an actual descendant, reached via
 // useThemeSettingsInternal()) does all the theme-computation/gating work the single combined
 // component used to do directly.
-export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, navigationBar, onChange, onNavBarChange, onReady, paletteTone, reanimated, statusBar, statusBarProps, style, surfaces }: ProviderProps) {
+export function Provider({ children, defaults, expoBlur, fontFamily, initialValue, navigationBar, onChange, onNavBarChange, onReady, paletteTone, pressables, reanimated, statusBar, statusBarProps, style, surfaces }: ProviderProps) {
   return (
     <ThemeSettingsProvider initialValue={initialValue} onChange={onChange}>
-      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style} surfaces={surfaces}>
+      <ThemeProviderBody defaults={defaults} expoBlur={expoBlur} fontFamily={fontFamily} navigationBar={navigationBar} onNavBarChange={onNavBarChange} onReady={onReady} paletteTone={paletteTone} pressables={pressables} reanimated={reanimated} statusBar={statusBar} statusBarProps={statusBarProps} style={style} surfaces={surfaces}>
         {children}
       </ThemeProviderBody>
     </ThemeSettingsProvider>
@@ -95,9 +102,11 @@ export function Provider({ children, defaults, expoBlur, fontFamily, initialValu
 
 const ThemeSettingsProvider = themeSettingsProvider
 
+const NO_PRESSABLES: Pressables = {}
+
 type ThemeProviderBodyProps = Omit<ProviderProps, 'initialValue' | 'onChange'>
 
-function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, navigationBar, onNavBarChange, onReady, paletteTone, reanimated, statusBar = true, statusBarProps, style, surfaces }: ThemeProviderBodyProps) {
+function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, navigationBar, onNavBarChange, onReady, paletteTone, pressables, reanimated, statusBar = true, statusBarProps, style, surfaces }: ThemeProviderBodyProps) {
   const { settings } = useThemeSettingsInternal()
 
   const computedTheme = useComputedTheme(settings.appearance, settings.color, settings.harmony, paletteTone, surfaces)
@@ -131,17 +140,19 @@ function ThemeProviderBody({ children, defaults, expoBlur, fontFamily, navigatio
             <BlurModuleContext.Provider value={expoBlur}>
               <ReanimatedModuleContext.Provider value={reanimated}>
                 <PaletteToneContext.Provider value={paletteTone}>
-                  {/* PaperProvider's own PortalHost sits above every context provided here, and Paper's
+                  <PressablesContext.Provider value={pressables ?? NO_PRESSABLES}>
+                    {/* PaperProvider's own PortalHost sits above every context provided here, and Paper's
                   Portal only carries its theme and settings across, so anything rendered through a
                   Portal (this package's Dialog, Paper's Menu and Tooltip, or anything an app wraps
-                  in <Portal> itself) would otherwise lose expoBlur, reanimated, paletteTone, defaults, statusBar and the nav
+                  in <Portal> itself) would otherwise lose expoBlur, reanimated, paletteTone, pressables, defaults, statusBar and the nav
                   bar hooks: Dialog/Menu's blur silently fell back to solid. This nested host is the
                   nearest one for every Portal under Provider, so their content mounts inside all of
                   these contexts instead. It wraps the styled View, not the other way round, so
                   portals still cover the full area regardless of `style`. */}
-                  <Portal.Host>
-                    <View style={[styles.flex, { backgroundColor: theme.colors.background }, style]}>{children}</View>
-                  </Portal.Host>
+                    <Portal.Host>
+                      <View style={[styles.flex, { backgroundColor: theme.colors.background }, style]}>{children}</View>
+                    </Portal.Host>
+                  </PressablesContext.Provider>
                 </PaletteToneContext.Provider>
               </ReanimatedModuleContext.Provider>
             </BlurModuleContext.Provider>

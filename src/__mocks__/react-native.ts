@@ -23,8 +23,10 @@ export const View = jest.fn(stub)
 
 export const Platform = { OS: 'ios' }
 
+export const useWindowDimensions = jest.fn(() => ({ width: 402, height: 874, scale: 3, fontScale: 1 }))
+
 export const Animated = {
-  Value: jest.fn().mockImplementation((v: unknown) => ({ __value: v })),
+  Value: jest.fn().mockImplementation((v: unknown) => ({ __value: v, interpolate: (config: unknown) => ({ __interpolate: config }) })),
   timing: jest.fn(() => ({
     start: jest.fn((cb?: (result: { finished: boolean }) => void) => cb && cb({ finished: true }))
   })),

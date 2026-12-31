@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { StyleSheet, TouchableOpacity, View } from 'react-native'
-import { Icon, TouchableRipple, useTheme } from 'react-native-paper'
+import { StyleSheet, View } from 'react-native'
+import { Icon, useTheme } from 'react-native-paper'
 
 import { useBlur } from '../BlurContext'
+import { usePressables } from '../PressablesContext'
+import { pressRadioOnSpace } from '../pressRadioOnSpace'
 import { SWATCH_GRID_GAP, useSwatchSize } from '../useSwatchGrid'
 import { getContrastColor, getSwatchRing } from '../utils/getSwatchContrast'
 import { Dialog } from './Dialog'
@@ -43,12 +45,13 @@ type Props = {
   blur?: boolean
   // The trigger's diameter. 40 matches AppearancePicker's height (SegmentedButtons'), to share a row with it
   size?: number
-  // What a screen reader calls the trigger. Each swatch is read by its own label
+  // What a screen reader calls the trigger, and the set of swatches it opens. Each swatch is read by its own label
   accessibilityLabel?: string
 }
 
 export const ColorPicker = ({ value, onChange, colors = defaultColors, blur: blurProp, size: triggerSize = SIZE, accessibilityLabel = 'Color' }: Props) => {
   const blur = useBlur(blurProp)
+  const pressables = usePressables()
   const { colors: themeColors } = useTheme()
   const [open, setOpen] = useState(false)
   const { onLayout, size } = useSwatchSize(SIZE)
@@ -56,19 +59,20 @@ export const ColorPicker = ({ value, onChange, colors = defaultColors, blur: blu
 
   return (
     <>
-      <TouchableRipple accessibilityLabel={accessibilityLabel} accessibilityRole='button' hitSlop={slop || undefined} onPress={() => setOpen(true)} style={[styles.trigger, { backgroundColor: value, borderRadius: triggerSize / 2, height: triggerSize, width: triggerSize }, getSwatchRing(value, false, themeColors.outlineVariant)]} borderless>
+      <pressables.TouchableRipple accessibilityLabel={accessibilityLabel} accessibilityRole='button' hitSlop={slop || undefined} onPress={() => setOpen(true)} style={[styles.trigger, { backgroundColor: value, borderRadius: triggerSize / 2, height: triggerSize, width: triggerSize }, getSwatchRing(value, false, themeColors.outlineVariant)]} borderless>
         <Icon source='palette' size={Math.round((triggerSize * 5) / 12)} color={getContrastColor(value)} />
-      </TouchableRipple>
+      </pressables.TouchableRipple>
 
       <Dialog blur={blur} visible={open} onDismiss={() => setOpen(false)}>
         <Dialog.Content>
-          <View style={styles.swatches} onLayout={onLayout}>
+          <View accessibilityLabel={accessibilityLabel} accessibilityRole='radiogroup' onLayout={onLayout} style={styles.swatches} {...pressRadioOnSpace}>
             {colors.map(({ label, value: hex }) => (
-              <TouchableOpacity
+              <pressables.TouchableOpacity
                 key={hex}
                 accessibilityLabel={label}
-                accessibilityRole='button'
-                accessibilityState={{ selected: value === hex }}
+                accessibilityRole='radio'
+                // Not accessibilityState, which react-native-web drops. React Native reads this one too.
+                aria-checked={value === hex}
                 onPress={() => {
                   onChange(hex)
                   setOpen(false)
@@ -76,7 +80,7 @@ export const ColorPicker = ({ value, onChange, colors = defaultColors, blur: blu
                 style={[styles.swatch, { backgroundColor: hex, borderRadius: size / 2, height: size, width: size }, getSwatchRing(hex, value === hex, themeColors.outlineVariant)]}
               >
                 {value === hex && <Icon source='check' size={20} color={getContrastColor(hex)} />}
-              </TouchableOpacity>
+              </pressables.TouchableOpacity>
             ))}
           </View>
         </Dialog.Content>

@@ -90,6 +90,35 @@ describe('PalettePicker', () => {
     expect(mockTouchableOpacity.mock.calls).toHaveLength(defaultColors.length)
   })
 
+  it("is a button called 'Palette' until it's given a name of its own", () => {
+    render(<PalettePicker value='#ffffff' onChange={jest.fn()} />)
+    render(<PalettePicker accessibilityLabel='Team palette' value='#ffffff' onChange={jest.fn()} />)
+
+    const [first, second] = mockTouchableRipple.mock.calls.map(([props]) => props)
+    expect(first.accessibilityLabel).toBe('Palette')
+    expect(first.accessibilityRole).toBe('button')
+    expect(second.accessibilityLabel).toBe('Team palette')
+  })
+
+  it('reads the swatches as one set of radios by name, only the selected one checked', () => {
+    const selected = defaultColors[3]
+    render(<PalettePicker value={selected.value} onChange={jest.fn()} />)
+    openDialog()
+
+    // aria-checked rather than accessibilityState: see ColorPicker.test.tsx.
+    const swatches = mockTouchableOpacity.mock.calls.map(([props]) => props as { accessibilityLabel?: string; accessibilityRole?: string; 'aria-checked'?: boolean })
+    expect(swatches.map(({ accessibilityLabel }) => accessibilityLabel)).toEqual(defaultColors.map(({ label }) => label))
+    expect(swatches.every(({ accessibilityRole }) => accessibilityRole === 'radio')).toBe(true)
+    expect(swatches.map((swatch) => swatch['aria-checked'])).toEqual(defaultColors.map(({ value }) => value === selected.value))
+  })
+
+  it("names the set after the trigger's label", () => {
+    const groups = () => mockView.mock.calls.map(([props]) => props as { accessibilityLabel?: string; accessibilityRole?: string }).filter(({ accessibilityRole }) => accessibilityRole === 'radiogroup')
+    render(<PalettePicker accessibilityLabel='Team palette' value='#ffffff' onChange={jest.fn()} />)
+    openDialog()
+    expect(groups().map(({ accessibilityLabel }) => accessibilityLabel)).toEqual(['Team palette'])
+  })
+
   it('omits the harmony row entirely when onHarmonyChange is not passed', () => {
     render(<PalettePicker value={defaultColors[0].value} onChange={jest.fn()} />)
     openDialog()

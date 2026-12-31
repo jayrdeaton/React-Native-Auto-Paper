@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
-import { SegmentedButtons } from 'react-native-paper'
 
+import { usePressables } from '../PressablesContext'
 import type { ThemeAppearance } from '../useComputedTheme'
 import { SEGMENT_THEME } from './segmentTheme'
 
@@ -44,12 +44,14 @@ type Props = {
   showLabels?: boolean
   // Per-value icon overrides, merged over DEFAULT_ICONS: pass just the ones you want to change.
   icons?: AppearanceIcons
-  // Draws the segments in place of Paper's SegmentedButtons, e.g. @rific/feedback-press's, so a tap
-  // clicks and ticks with the app's Sound and Vibrate settings like its other buttons.
+  // Draws the segments in place of the Provider's `pressables.SegmentedButtons`, or Paper's. An app that
+  // passes feedback-press's to the Provider needs nothing here.
   segmentedButtons?: ComponentType<AppearanceSegmentsProps>
 }
 
-export const AppearancePicker = ({ value, onChange, showLabels = true, icons, segmentedButtons: Segments = SegmentedButtons }: Props) => {
+export const AppearancePicker = ({ value, onChange, showLabels = true, icons, segmentedButtons }: Props) => {
+  const pressables = usePressables()
+  const Segments = segmentedButtons ?? pressables.SegmentedButtons
   const resolvedIcons = { ...DEFAULT_ICONS, ...icons }
   // Never multi-select, so the value is always one appearance.
   const onValueChange = (v: string | string[]) => {

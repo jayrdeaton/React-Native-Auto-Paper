@@ -1,8 +1,10 @@
-import { FAB as PaperFAB, type FABProps } from 'react-native-paper'
+import type { FABProps } from 'react-native-paper'
 
 import { usePaperDefaults } from '../PaperDefaultsContext'
+import { usePressables } from '../PressablesContext'
 
 export function FAB(props: FABProps) {
   const defaults = usePaperDefaults()
-  return <PaperFAB {...defaults.FAB} {...props} />
+  const pressables = usePressables()
+  return <pressables.FAB {...defaults.FAB} {...props} />
 }

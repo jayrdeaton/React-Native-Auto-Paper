@@ -11,6 +11,7 @@ type Props = {
   weights?: PaletteWeights
   colors?: SeedColor[]
   blur?: boolean
+  accessibilityLabel?: string
 }
 
 // PalettePicker wired straight to the Provider's own ThemeSettings - both color AND harmony -

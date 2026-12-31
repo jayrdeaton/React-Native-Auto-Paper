@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { StyleSheet, TouchableOpacity, View } from 'react-native'
-import { Icon, TouchableRipple, useTheme } from 'react-native-paper'
+import { StyleSheet, View } from 'react-native'
+import { Icon, useTheme } from 'react-native-paper'
 
 import { useBlur } from '../BlurContext'
+import { usePressables } from '../PressablesContext'
+import { pressRadioOnSpace } from '../pressRadioOnSpace'
 import { SWATCH_GRID_GAP, useSwatchSize } from '../useSwatchGrid'
 import { getContrastColor, getSwatchRing } from '../utils/getSwatchContrast'
 import type { ColorHarmony, TriadicPalette } from '../utils/getTriadicPalette'
@@ -69,10 +71,13 @@ type Props = {
   // swatches preview a toned theme (see Provider's `paletteTone`; AutoPalettePicker wires it from
   // there). Display only: `value`, the check mark's match and onChange stay the raw seed hex.
   previewColor?: (color: string) => string
+  // What a screen reader calls the trigger, and the set of swatches it opens. Each swatch is read by its own label
+  accessibilityLabel?: string
 }
 
-export const PalettePicker = ({ value, onChange, harmony = 'split-complementary', onHarmonyChange, weights, colors = defaultColors, blur: blurProp, previewColor }: Props) => {
+export const PalettePicker = ({ value, onChange, harmony = 'split-complementary', onHarmonyChange, weights, colors = defaultColors, blur: blurProp, previewColor, accessibilityLabel = 'Palette' }: Props) => {
   const blur = useBlur(blurProp)
+  const pressables = usePressables()
   const { colors: themeColors } = useTheme()
   const [open, setOpen] = useState(false)
   const { onLayout, size } = useSwatchSize(SIZE)
@@ -89,14 +94,14 @@ export const PalettePicker = ({ value, onChange, harmony = 'split-complementary'
 
   return (
     <>
-      <TouchableRipple onPress={() => setOpen(true)} style={styles.trigger} borderless>
+      <pressables.TouchableRipple accessibilityLabel={accessibilityLabel} accessibilityRole='button' onPress={() => setOpen(true)} style={styles.trigger} borderless>
         <View style={styles.triggerContent}>
           <Pie palette={triggerPalette} weights={weights} />
           <View pointerEvents='none' style={[styles.triggerIcon, { borderRadius: SIZE / 2 }, getSwatchRing(triggerPalette.primary, false, themeColors.outlineVariant)]}>
             <Icon source='palette' size={20} color={getContrastColor(triggerPalette.primary)} />
           </View>
         </View>
-      </TouchableRipple>
+      </pressables.TouchableRipple>
 
       <Dialog blur={blur} visible={open} onDismiss={() => setOpen(false)}>
         <Dialog.Content>
@@ -105,10 +110,14 @@ export const PalettePicker = ({ value, onChange, harmony = 'split-complementary'
               <HarmonyPicker value={harmony} onChange={onHarmonyChange} showLabels={false} />
             </View>
           )}
-          <View style={styles.swatches} onLayout={onLayout}>
-            {colors.map(({ value: hex }, index) => (
-              <TouchableOpacity
+          <View accessibilityLabel={accessibilityLabel} accessibilityRole='radiogroup' onLayout={onLayout} style={styles.swatches} {...pressRadioOnSpace}>
+            {colors.map(({ label, value: hex }, index) => (
+              <pressables.TouchableOpacity
                 key={hex}
+                accessibilityLabel={label}
+                accessibilityRole='radio'
+                // Not accessibilityState, as in ColorPicker
+                aria-checked={value === hex}
                 onPress={() => {
                   onChange(hex)
                   setOpen(false)
@@ -119,7 +128,7 @@ export const PalettePicker = ({ value, onChange, harmony = 'split-complementary'
                 <View pointerEvents='none' style={[styles.ring, { borderRadius: size / 2 }, getSwatchRing(swatchPalettes[index].primary, value === hex, themeColors.outlineVariant)]}>
                   {value === hex && <Icon source='check' size={20} color={getContrastColor(swatchPalettes[index].primary)} />}
                 </View>
-              </TouchableOpacity>
+              </pressables.TouchableOpacity>
             ))}
           </View>
         </Dialog.Content>
