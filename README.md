@@ -736,7 +736,7 @@ getBlendedColor('#ff0000', '#0000ff', 0.5)   // → '#800080'
 getColorRoles('#6750a4', '#fffbfe')          // → { color, onColor, container, onContainer }: the MD3 color/onColor/container/onContainer math, generalized (this is what useComputedTheme uses internally for every role). onColor is light while light text reads on the color at 2.5:1, dark below that
 getContrastRatio('#767676', '#ffffff')       // → 4.54 (WCAG 2 contrast ratio, 1 to 21, either order)
 getLuminance('#ffffff')                      // → 1 (WCAG 2 relative luminance, 0 for black)
-getContrastColor('#6750a4')                  // → '#ffffff' (black/white pick for content sitting on a fully saturated fill)
+getContrastColor('#6750a4')                  // → '#ffffff' (black/white pick for content sitting on a fully saturated fill; 0.21.1+ by getColorRoles' onColor rule, so it agrees with a button of the same color)
 isDarkColor('#6750a4')                       // → true
 isGrayColor('#8d7b68')                       // → true (too little color to have a hue of its own: OKLCH chroma under 0.08)
 getRgb('coral')                              // → { r: 255, g: 127, b: 80 }

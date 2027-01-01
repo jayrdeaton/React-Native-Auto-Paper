@@ -1,6 +1,13 @@
 import { MD3DarkTheme, MD3LightTheme } from 'react-native-paper'
 
+import { defaultColors } from '../../components/ColorPicker'
+import { getColorRoles } from '../../utils/getColorRoles'
+import { getContrastRatio } from '../../utils/getContrastRatio'
 import { getContrastColor, getSwatchRing } from '../../utils/getSwatchContrast'
+import { isDarkColor } from '../../utils/isDarkColor'
+
+// Only the pickers' list of swatches is wanted from ColorPicker, not the Dialog it opens them in (see ColorPicker.test.tsx).
+jest.mock('../../components/Dialog', () => ({ Dialog: () => null }))
 
 const LIGHT_OUTLINE = MD3LightTheme.colors.outlineVariant
 const DARK_OUTLINE = MD3DarkTheme.colors.outlineVariant
@@ -15,6 +22,17 @@ describe('getContrastColor', () => {
     expect(getContrastColor('#fdd835')).toBe('#000000') // yellow
     expect(getContrastColor('#3f51b5')).toBe('#ffffff') // indigo
     expect(getContrastColor('#795548')).toBe('#ffffff') // brown
+  })
+
+  // 2026-12-31: a picked menu row in amber was white on orange, 2.2:1, where a button of the same color had dark text
+  it('puts black on the light fills white fades on', () => {
+    for (const hex of ['#ff9800', '#8bc34a', '#00bcd4']) expect(getContrastColor(hex)).toBe('#000000')
+  })
+
+  it.each(defaultColors.map(({ label, value }) => [label, value]))('agrees with a button of the same color, and reads on it: %s', (_label, value) => {
+    const content = getContrastColor(value)
+    expect(content === '#ffffff').toBe(!isDarkColor(getColorRoles(value, '#ffffff').onColor))
+    expect(getContrastRatio(content, value)).toBeGreaterThanOrEqual(2.5)
   })
 
   it('falls back to dark content for an unparseable colour rather than throwing', () => {

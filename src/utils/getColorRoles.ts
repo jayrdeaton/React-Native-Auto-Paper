@@ -18,6 +18,10 @@ export type ColorRoles = {
 // vanished (Jay, 2026-10-19: 1.96:1 on a light green Ready button).
 const MIN_LIGHT_ON_COLOR_CONTRAST = 2.5
 
+// Whether what's written on a fill of `color` is light. One rule for onColor below and getContrastColor, so a button's text and
+// the icon or check beside it never disagree.
+export const takesLightText = (color: string): boolean => getContrastRatio(getTonalColor(color, 0.95), color) >= MIN_LIGHT_ON_COLOR_CONTRAST
+
 // The MD3 "color / onColor / container / onContainer" quadruple, generalized from the math
 // useComputedTheme already uses for primary/secondary/tertiary: onColor is tuned to sit on the
 // vivid color itself (light while it reads, MIN_LIGHT_ON_COLOR_CONTRAST, else dark), container is
@@ -28,10 +32,9 @@ const MIN_LIGHT_ON_COLOR_CONTRAST = 2.5
 // (not just on `container`), since container is only lightly blended toward it.
 export const getColorRoles = (base: string, surface: string, containerAlpha = 0.15): ColorRoles => {
   const container = getBlendedColor(base, surface, containerAlpha)
-  const lightOnColor = getTonalColor(base, 0.95)
   return {
     color: base,
-    onColor: getContrastRatio(lightOnColor, base) >= MIN_LIGHT_ON_COLOR_CONTRAST ? lightOnColor : getTonalColor(base, 0.08),
+    onColor: getTonalColor(base, takesLightText(base) ? 0.95 : 0.08),
     container,
     onContainer: getTonalColor(base, isDarkColor(container) ? 0.92 : 0.12)
   }

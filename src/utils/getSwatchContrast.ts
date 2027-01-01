@@ -1,4 +1,5 @@
-import { isDarkColor } from './isDarkColor'
+import { takesLightText } from './getColorRoles'
+import { getRgb } from './getRgb'
 
 // Width of the outline every swatch carries so its edge is defined against the surface behind it.
 const RING_WIDTH = 1
@@ -7,8 +8,9 @@ const SELECTED_RING_WIDTH = 3
 
 // Colour for content sitting directly on a fill of `color` (a check mark or a 20px icon). Plain
 // white/black rather than a tinted tone from getTonalColor, because this has to stay legible on
-// fully saturated fills and on pure black/white alike.
-export const getContrastColor = (color: string): string => (isDarkColor(color) ? '#ffffff' : '#000000')
+// fully saturated fills and on pure black/white alike. Which of the two is getColorRoles' onColor rule: going by isDarkColor
+// alone put white on the picker's Amber, Lime and Cyan, at 2.1 to 2.3:1, beside buttons of the same color with dark text.
+export const getContrastColor = (color: string): string => (getRgb(color) && takesLightText(color) ? '#ffffff' : '#000000')
 
 // Two different jobs, which is why the unselected and selected rings resolve against different
 // things:
